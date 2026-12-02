@@ -1,43 +1,9 @@
-import {
-  formatDate,
-  formatMoney,
-  itemSubtotal,
-} from "../../../../../shared/order.js";
+import { formatDate } from "../../../../../shared/order.js";
+import Proceeds from "./Proceeds.jsx";
 import ProductImage from "./ProductImage.jsx";
 import "./PackageInfo.css";
 
 const PRODUCT_URL = "https://www.amazon.com/gp/product/";
-
-function Proceeds({ item, totals }) {
-  const subtotal = itemSubtotal(item);
-
-  return (
-    <table className="a-normal a-spacing-none">
-      <tbody>
-        <tr>
-          <td>
-            <span className="a-color-tertiary">Item subtotal:</span>
-          </td>
-          <td className="a-text-right">{formatMoney(subtotal)}</td>
-        </tr>
-        <tr>
-          <td>
-            <span className="a-color-tertiary">Tax:</span>
-          </td>
-          <td className="a-text-right">{formatMoney(totals.tax)}</td>
-        </tr>
-        <tr>
-          <td>
-            <span className="a-color-tertiary">Refund:</span>
-          </td>
-          <td className="a-text-right a-color-state">
-            -{formatMoney(subtotal + totals.tax)}
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  );
-}
 
 function Detail({ label, value, testId }) {
   return (

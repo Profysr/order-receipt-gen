@@ -3,6 +3,12 @@
  * (code/package 1.html).
  */
 
+/* The captured page shows a 110px product thumbnail in this table. */
+.order-preview .package-info .preview-image {
+  width: 110px;
+  height: 110px;
+}
+
 /* The captured page shows white pills with a #888c8c border and dark labels;
  * the shared stylesheet paints every .a-button-inner teal, so restore the
  * captured colours here. */

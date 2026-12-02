@@ -1,0 +1,38 @@
+/* Order contents block: the item table from the captured Seller Central page
+ * (code/complete.html).
+ */
+
+/* The captured page shows a 64px product thumbnail in this table. */
+.order-preview .order-contents .preview-image {
+  width: 64px;
+  height: 64px;
+}
+
+/* Transparency badge: the captured page shows the badge image with a popover
+ * caret, not a text button. */
+.order-preview .order-contents .a-popover-trigger {
+  display: inline-block;
+  min-height: 24px;
+  color: #2162a1;
+}
+
+.order-preview .order-contents .a-transparency-badge {
+  display: inline-block;
+  position: relative;
+  vertical-align: middle;
+  width: 84px;
+  height: 18px;
+  margin: 6px 0 0;
+  background-image: url("./transparency-badge.png");
+  background-repeat: no-repeat;
+  background-size: 84px 18px;
+}
+
+.order-preview .order-contents .a-icon-popover {
+  display: inline-block;
+  vertical-align: text-top;
+  width: 16px;
+  height: 16px;
+  background-image: url("https://m.media-amazon.com/images/S/sash/hlZiO0xl6zRhrXo.png");
+  background-repeat: no-repeat;
+}
