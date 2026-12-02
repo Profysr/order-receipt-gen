@@ -1,36 +1,11 @@
 import {
   DEFAULT_SENDER_NAME,
   computeTotals,
+  formatDate,
 } from "../../../shared/order.js";
 import AmazonHeader from "./components/OrderPreview/Header.jsx";
+import OrderDetails from "./components/OrderPreview/OrderDetails.jsx";
 import { Proceeds } from "./components/OrderPreview/SideTable.jsx";
-
-// Dates are stored as yyyy-mm-dd; parse them without a timezone shift.
-function formatDate(value) {
-  const text = String(value ?? "").trim();
-  if (!text) return "—";
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
-  if (!match) return text;
-  const date = new Date(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-  );
-  return date.toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function firstWord(value) {
-  return (
-    String(value ?? "")
-      .trim()
-      .split(/\s+/)[0] || "—"
-  );
-}
 
 function ProductImage({ item }) {
   if (!item?.productImage)
@@ -60,12 +35,10 @@ export default function OrderPreview({ order = null }) {
   const items = order.items || [];
   const totals = computeTotals(order);
   const senderName = order.senderName || DEFAULT_SENDER_NAME;
-  const customerName = order.customerName || "—";
   const carrier =
     String(order.shippingService || "")
       .trim()
       .split(/\s+/)[0] || "USPS";
-  const region = [order.destState, order.destZip].filter(Boolean).join(" ");
 
   return (
     <div className="order-preview">
@@ -82,195 +55,8 @@ export default function OrderPreview({ order = null }) {
       <div className="sc-nav-spacer" />
 
       <div className="a-container no-top-padding sc-page">
-        {/* 4. Order heading */}
-        <div className="a-row a-spacing-medium">
-          <div className="a-column a-span12">
-            <div className="a-section a-spacing-medium a-spacing-top-extra-large">
-              <div className="sc-order-heading">
-                <div className="sc-order-heading-main">
-                  <div className="sc-order-heading-line">
-                    <span className="a-size-extra-large">Order details</span>
-                    <span className="a-size-base a-text-bold">Order ID: #</span>
-                    <span className="a-size-base a-text-bold">
-                      {order.orderId || "—"}
-                    </span>
-                    <span className="sc-order-heading-separator">|</span>
-                    <span className="a-size-base a-text-bold">
-                      Your Seller Order ID: #
-                    </span>
-                    <a className="a-color-link" href="#order-preview">
-                      Edit
-                    </a>
-                  </div>
-
-                  <div className="sc-order-heading-back">
-                    <span className="a-button a-button-search">
-                      <span className="a-button-inner">
-                        <span className="a-button-text">
-                          Go back to order list
-                        </span>
-                      </span>
-                    </span>
-                  </div>
-                </div>
-
-                <div className="sc-order-heading-actions">
-                  <span className="a-button">
-                    <span className="a-button-inner">
-                      <span className="a-button-text">Print packing slip</span>
-                    </span>
-                  </span>
-                  <span className="a-button">
-                    <span className="a-button-inner">
-                      <span className="a-button-text">Refund Order</span>
-                    </span>
-                  </span>
-                  <span className="a-button">
-                    <span className="a-button-inner">
-                      <span className="a-button-text">Request a review</span>
-                    </span>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 5. Order summary and shipping address */}
-        <div className="a-row a-spacing-small a-spacing-top-small">
-          <div className="a-column a-span7">
-            <div className="a-section">
-              <div className="a-box">
-                <div className="a-box-inner">
-                  <span className="a-size-medium a-text-bold">
-                    Order summary
-                  </span>
-                  <br />
-                  <br />
-
-                  <div className="a-row">
-                    <div className="a-column a-span7">
-                      <table className="a-normal">
-                        <tbody>
-                          <tr>
-                            <td className="a-text-left order-summary-key-column-width">
-                              <span className="a-color-tertiary">Ship by:</span>
-                            </td>
-                            <td className="a-text-left a-align-bottom a-color-state a-text-bold">
-                              {formatDate(order.shippingDate)}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="a-text-left order-summary-key-column-width">
-                              <span className="a-color-tertiary">
-                                Deliver by:
-                              </span>
-                            </td>
-                            <td className="a-text-left a-align-bottom">
-                              {formatDate(order.expectedDelivery)}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="a-text-left order-summary-key-column-width">
-                              <span className="a-color-tertiary">
-                                Purchase date:
-                              </span>
-                            </td>
-                            <td className="a-text-left a-align-bottom">
-                              {formatDate(order.purchaseDate)}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div className="a-column a-span5 a-span-last">
-                      <table className="a-normal">
-                        <tbody>
-                          <tr>
-                            <td className="a-text-left order-summary-key-column-width">
-                              <span className="a-color-tertiary">
-                                Shipping service:
-                              </span>
-                            </td>
-                            <td className="a-text-left a-align-bottom">
-                              {order.shippingService || "—"}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="a-text-left order-summary-key-column-width">
-                              <span className="a-color-tertiary">
-                                Fulfillment:
-                              </span>
-                            </td>
-                            <td className="a-text-left a-align-bottom">
-                              Seller
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="a-text-left order-summary-key-column-width">
-                              <span className="a-color-tertiary">
-                                Sales channel:
-                              </span>
-                            </td>
-                            <td className="a-text-left a-align-bottom">
-                              Amazon.com
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="a-column a-span5 a-span-last">
-            <div className="a-section">
-              <div className="a-box">
-                <div className="a-box-inner">
-                  <span className="a-size-medium a-text-bold">Ship to</span>
-                  <br />
-                  <br />
-
-                  <div className="a-row">
-                    <div className="a-column a-span6">
-                      <table className="a-normal">
-                        <tbody>
-                          <tr>
-                            <td>
-                              <strong>{customerName}</strong>
-                              <br />
-                              {order.destStreet || "—"}
-                              {region ? `, ${region}` : ""}
-                              <br />
-                              <br />
-                              <span className="a-color-tertiary">
-                                Address Type:
-                              </span>{" "}
-                              <strong>Residential</strong>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="a-text-left">
-                              <span className="a-color-tertiary">
-                                Contact Buyer:
-                              </span>
-                            </td>
-                            <td className="a-text-left a-align-bottom">
-                              <b>{firstWord(customerName)}</b>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* 4 + 5. Order details header, order summary and shipping address */}
+        <OrderDetails order={order} />
 
         {/* 6. More details */}
         <div className="a-row a-spacing-medium">

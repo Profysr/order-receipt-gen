@@ -6,7 +6,8 @@ import {
   computeTotals,
   orderToDraft,
   draftToPayload,
-  formatMoney
+  formatMoney,
+  formatDate
 } from '../src/shared/order.js'
 
 test('toCents parses amounts without float drift', () => {
@@ -27,6 +28,12 @@ test('fromCents and formatMoney render amounts', () => {
   assert.equal(fromCents(7360), '73.60')
   assert.equal(formatMoney(7360), '$73.60')
   assert.equal(formatMoney(0), '$0.00')
+})
+
+test('formatDate renders a stored date as the Amazon label', () => {
+  assert.equal(formatDate('2026-10-27'), 'Tue, Oct 27, 2026')
+  assert.equal(formatDate(''), '—')
+  assert.equal(formatDate('not a date'), 'not a date')
 })
 
 test('subtotal is quantity × unit price and refund is subtotal + tax', () => {

@@ -159,3 +159,20 @@ export function createEmptyDraft({ orderId = '', date = '' } = {}) {
 export function formatMoney(cents) {
   return `$${fromCents(cents)}`
 }
+
+/**
+ * Format a stored yyyy-mm-dd date as Amazon's "Mon, Oct 27, 2026" label.
+ */
+export function formatDate(value) {
+  const text = String(value ?? '').trim()
+  if (!text) return '—'
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text)
+  if (!match) return text
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  return date.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  })
+}
