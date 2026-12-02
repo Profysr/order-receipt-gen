@@ -16,7 +16,7 @@ import {
   Tooltip
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconAlertCircle, IconEye, IconPencil, IconRefresh, IconSearch, IconTrash } from '@tabler/icons-react'
+import { IconAlertCircle, IconEye, IconPencil, IconRefresh, IconSearch /*, IconTrash */ } from '@tabler/icons-react'
 import { formatMoney, orderToDraft } from '../../../../shared/order.js'
 import OrderPreview from '../../invoice/OrderPreview.jsx'
 import './SavedOrdersPage.css'
@@ -102,7 +102,8 @@ function SavedOrdersPage({ onEdit }) {
     onEdit(row)
   })
 
-  const handleDelete = guard(async (row) => {
+  // Delete disabled — commented out so it can be reverted.
+  /*  const handleDelete = guard(async (row) => {
     if (!window.confirm(`Delete order ${row.order_id}?`)) return
     await window.orderApi.deleteOrder(row.id)
     refresh()
@@ -111,7 +112,7 @@ function SavedOrdersPage({ onEdit }) {
       title: 'Order deleted',
       message: `${row.order_id} was removed.`
     })
-  })
+  } */
 
   if (loadError) {
     return (
@@ -252,18 +253,20 @@ function SavedOrdersPage({ onEdit }) {
                           <IconPencil size={16} stroke={1.5} />
                         </ActionIcon>
                       </Tooltip>
-                      <Tooltip label="Delete" withArrow>
-                        <ActionIcon
-                          variant="subtle"
-                          color="red"
-                          size="sm"
-                          aria-label={`Delete ${order.order_id}`}
-                          disabled={working}
-                          onClick={() => handleDelete(order)}
-                        >
-                          <IconTrash size={16} stroke={1.5} />
-                        </ActionIcon>
-                      </Tooltip>
+                      {/* Delete disabled — commented out so it can be reverted.
+                        <Tooltip label="Delete" withArrow>
+                          <ActionIcon
+                            variant="subtle"
+                            color="red"
+                            size="sm"
+                            aria-label={`Delete ${order.order_id}`}
+                            disabled={working}
+                            onClick={() => handleDelete(order)}
+                          >
+                            <IconTrash size={16} stroke={1.5} />
+                          </ActionIcon>
+                        </Tooltip>
+                      */}
                     </Group>
                   </Table.Td>
                 </Table.Tr>
