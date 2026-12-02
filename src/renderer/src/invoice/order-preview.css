@@ -3964,7 +3964,7 @@
   fill: currentColor;
 }
 
-.sc-header-item{
+.sc-header-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3977,12 +3977,12 @@
   display: block;
   width: 72px;
   height: 72px;
-  margin-right: 23px;
+  margin-right: 24px;
 }
 
 .order-preview .sc-header-logo img {
   display: block;
-  width: 100%;
+  width: 72px;
   height: 100%;
   object-fit: contain;
 }
@@ -4087,6 +4087,40 @@
 .order-preview .sc-nav-spacer {
   height: 48px;
   background: #fff;
+}
+
+/* 4. Order heading */
+.order-preview .sc-order-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.order-preview .sc-order-heading-main {
+  min-width: 0;
+}
+
+.order-preview .sc-order-heading-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.order-preview .sc-order-heading-separator {
+  color: #565959;
+}
+
+.order-preview .sc-order-heading-back {
+  margin-top: 12px;
+}
+
+.order-preview .sc-order-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
 }
 
 /* Page canvas */

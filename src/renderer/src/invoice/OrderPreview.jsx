@@ -1,22 +1,8 @@
-/**
- * OrderPreview — Amazon Seller Central order-details page preview.
- *
- * The markup mirrors the captured page (txt.html): the dark Seller Central
- * shell (header, icon bar, secondary nav), the order details canvas and
- * the footer. Styling is Amazon's own CSS, re-scoped under .order-preview
- * in invoice/order-preview.css.
- *
- * Receives a form draft (camelCase, from orderToDraft). Money values arrive
- * as "$X.XX" strings (fromCents). Product images arrive as base64 data URLs.
- * Static preview only: no Amazon interactivity.
- */
 import {
   DEFAULT_SENDER_NAME,
   computeTotals,
-  formatMoney,
-  itemSubtotal,
 } from "../../../shared/order.js";
-import { Header } from "./components/OrderPreview/Header.jsx";
+import AmazonHeader from "./components/OrderPreview/Header.jsx";
 import { Proceeds } from "./components/OrderPreview/SideTable.jsx";
 
 // Dates are stored as yyyy-mm-dd; parse them without a timezone shift.
@@ -84,7 +70,14 @@ export default function OrderPreview({ order = null }) {
   return (
     <div className="order-preview">
       {/* 1. Global header */}
-      <Header senderName={senderName} />
+      <AmazonHeader
+        senderName={senderName}
+        marketplace="United States"
+        accountHealth="Healthy"
+        activeHref="/amazonsell/orders/all"
+        onMenuClick={() => console.log("Menu clicked")}
+        onEditClick={() => console.log("Edit navigation clicked")}
+      />
 
       <div className="sc-nav-spacer" />
 
@@ -93,31 +86,35 @@ export default function OrderPreview({ order = null }) {
         <div className="a-row a-spacing-medium">
           <div className="a-column a-span12">
             <div className="a-section a-spacing-medium a-spacing-top-extra-large">
-              <div className="a-row a-spacing-mini">
-                <div className="a-column a-span12">
-                  <span className="a-size-extra-large">Order details</span>
-                  {"  "}
-                  <span>Order ID: #</span>
-                  {"  "}
-                  <span className="a-text-bold">{order.orderId || "—"}</span>
-                  {"  "}
-                  <span className="a-size-base">Your Seller Order ID: #</span>
-                  {"  "}
-                  <a href="#order-preview">Edit</a>
-                </div>
-              </div>
+              <div className="sc-order-heading">
+                <div className="sc-order-heading-main">
+                  <div className="sc-order-heading-line">
+                    <span className="a-size-extra-large">Order details</span>
+                    <span className="a-size-base a-text-bold">Order ID: #</span>
+                    <span className="a-size-base a-text-bold">
+                      {order.orderId || "—"}
+                    </span>
+                    <span className="sc-order-heading-separator">|</span>
+                    <span className="a-size-base a-text-bold">
+                      Your Seller Order ID: #
+                    </span>
+                    <a className="a-color-link" href="#order-preview">
+                      Edit
+                    </a>
+                  </div>
 
-              <div className="a-row">
-                <div className="a-column a-span6">
-                  <span className="a-button a-button-search">
-                    <span className="a-button-inner">
-                      <span className="a-button-text">
-                        Go back to order list
+                  <div className="sc-order-heading-back">
+                    <span className="a-button a-button-search">
+                      <span className="a-button-inner">
+                        <span className="a-button-text">
+                          Go back to order list
+                        </span>
                       </span>
                     </span>
-                  </span>
+                  </div>
                 </div>
-                <div className="a-column a-span6 a-text-right a-span-last">
+
+                <div className="sc-order-heading-actions">
                   <span className="a-button">
                     <span className="a-button-inner">
                       <span className="a-button-text">Print packing slip</span>

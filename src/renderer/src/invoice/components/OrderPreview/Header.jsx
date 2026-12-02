@@ -1,136 +1,207 @@
-import { Fragment } from "react";
-import {
-  IconHelp,
-  IconMail,
-  IconPencil,
-  IconSearch,
-  IconSettings,
-  IconSpeakerphone,
-  IconSparkles,
-  IconBookmark,
-} from "@tabler/icons-react";
+import React from "react";
+import "./Header.css";
 import { AmazonLogo } from "./Logo";
+import { IconBuildingStore } from "@tabler/icons-react";
 
-const NAV_LINKS = [
-  "Manage products",
-  "Manage orders",
-  "Manage transactions",
-  "Manage account health",
-  "Feedback manager",
-  "Manage A-Z claims",
-  "Manage claims",
-  "Performance notifications",
-  "Seller university",
-  "Add products",
-  "Manage Safe-T claims",
+const secondaryLinks = [
+  { label: "Manage products", href: "/amazonsell/manage-products" },
+  { label: "Manage orders", href: "/amazonsell/orders/all" },
+  { label: "Manage transactions", href: "/manage/finance/transactions" },
+  { label: "Manage account health", href: "/performance/dashboard" },
+  { label: "Feedback manager", href: "/feedback-manager/index.html" },
+  { label: "Manage A-Z claims", href: "/gp/guarantee-claims/home.html" },
+  { label: "Manage claims", href: "/gp/chargebacks/home.html" },
+  { label: "Performance notifications", href: "/performance/notifications" },
+  { label: "Seller university", href: "/su/learn" },
+  { label: "Add products", href: "/product-search" },
+  { label: "Manage Safe-T claims", href: "/safet-claims" },
 ];
 
-/* Amazon's own 16px header icons (ngstrim-icon), copied from the captured page. */
-const ICONS = {
-  menu: (
-    <path d="M15 3H1M15 8H1M15 13H1" strokeWidth="2" strokeLinecap="square" />
-  ),
-  caret: (
-    <path
-      d="M8 11L12 5H4L8 11Z"
-      fill="currentColor"
-      stroke="currentColor"
-      strokeLinejoin="round"
-    />
-  ),
-  /* Filled storefront, matching the captured account header. */
-  store: (
-    <path
-      fillRule="evenodd"
-      d="M0 1H16V5H0V1ZM2 6H14V15H2V6ZM4 8V11H7V8H4ZM9 8V15H12V8H9Z"
-      stroke="none"
-    />
-  ),
-};
-
-function Icon({ name, title, className = "sc-icon sc-icon--stroke" }) {
+function MenuIcon() {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 16 16"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      focusable="false"
-      role={title ? "img" : undefined}
-    >
-      {ICONS[name]}
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M15 3H1M15 8H1M15 13H1" />
     </svg>
   );
 }
 
-export function Header({ senderName }) {
-  const toolbarItems = [
-    { ToolIcon: IconSearch, label: "Search" },
-    { ToolIcon: IconSparkles, label: "AI tools" },
-    { ToolIcon: IconSpeakerphone, label: "Announcements" },
-    { ToolIcon: IconMail, label: "Messages" },
-    { ToolIcon: IconHelp, label: "Help" },
-    { ToolIcon: IconSettings, label: "Settings" },
-  ];
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="m11 11 4 4M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Z" />
+    </svg>
+  );
+}
+
+function BookmarkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z" />
+    </svg>
+  );
+}
+
+function EditIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="m6.19 13.275-4.19.7.7-4.19 7.2-7.2c.78-.78 2.05-.78 2.83 0l.66.66c.78.78.78 2.05 0 2.83l-7.2 7.2ZM9 3.995l3 3" />
+    </svg>
+  );
+}
+
+function UtilityIcon({ type }) {
+  const paths = {
+    action: "M10.5 12.6 14.5 8.9M7.5 12.3l3 2.4",
+    announcement: "M2 7h3l7-4v10l-7-4H2zM5 9l1 4",
+    mail: "M2 4h12v9H2zM2 5l6 5 6-5",
+    help: "M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM6.5 6.5a1.6 1.6 0 1 1 2.7 1.1C8.5 8.3 8 8.6 8 9.5M8 11.5v.1",
+    settings:
+      "M8 2v2M8 12v2M2 8h2M12 8h2M3.8 3.8l1.4 1.4M10.8 10.8l1.4 1.4M12.2 3.8l-1.4 1.4M5.2 10.8l-1.4 1.4M11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+  };
 
   return (
-    <header className="sc-header">
-      {/* Global header */}
-      <div className="sc-header-row">
-        <div className="sc-header-item">
-          <span className="sc-header-menu">
-            <Icon name="menu" />
-          </span>
-          <span className="sc-header-logo">
-            <AmazonLogo />
-          </span>
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d={paths[type]} />
+    </svg>
+  );
+}
+
+function MainHeader({
+  senderName = "Your Store",
+  marketplace = "United States",
+  accountHealth = "Healthy",
+  onMenuClick,
+  onUtilityClick,
+}) {
+  return (
+    <div className="amazon-header__main">
+      <div className="amazon-header__identity">
+        <button
+          className="amazon-header__menu-button"
+          aria-label="Open menu"
+          onClick={onMenuClick}
+          type="button"
+        >
+          <MenuIcon />
+        </button>
+
+        <AmazonLogo />
+
+        <div className="amazon-header__account">
+          <div className="amazon-header__store">
+            <span className="amazon-header__store-icon">
+              <IconBuildingStore stroke={2} />
+            </span>
+            <span>{senderName}</span>
+          </div>
+
+          <span className="amazon-header__separator" />
+
+          <button className="amazon-header__marketplace" type="button">
+            {marketplace}
+            <span className="amazon-header__caret">▾</span>
+          </button>
+
+          <span className="amazon-header__separator" />
+
+          <a className="amazon-header__health" href="/performance/dashboard">
+            <span>Account Health</span>
+            <span className="amazon-header__health-status">
+              {accountHealth}
+            </span>
+          </a>
         </div>
-
-        <span className="sc-header-seller">
-          <Icon name="store" className="sc-icon sc-icon--fill" />
-          {senderName}
-        </span>
-
-        <span className="sc-header-separator" />
-
-        <span className="sc-header-marketplace">
-          United States
-          <Icon name="caret" className="sc-icon sc-icon--fill" />
-        </span>
-
-        <span className="sc-header-separator" />
-
-        <span className="sc-health-badge">Healthy</span>
       </div>
 
-      {/* Icon toolbar */}
-      <div className="sc-icon-toolbar">
-        {toolbarItems.map(({ ToolIcon, label }, index) => (
-          <Fragment key={label}>
-            <div className="sc-icon-cell" title={label}>
-              <ToolIcon size={20} stroke={2.4} />
-            </div>
-            {index < toolbarItems.length - 1 && (
-              <span className="sc-header-separator" />
-            )}
-          </Fragment>
+      <div className="amazon-header__search">
+        <input
+          type="search"
+          placeholder="Search for anything"
+          aria-label="Search for anything"
+        />
+        <button type="button" aria-label="Search">
+          <SearchIcon />
+        </button>
+      </div>
+
+      <div className="amazon-header__utilities">
+        {[
+          ["action", "Action Center"],
+          ["announcement", "Announcements"],
+          ["mail", "Messages"],
+          ["help", "Help"],
+          ["settings", "Settings"],
+        ].map(([type, label]) => (
+          <button
+            key={type}
+            type="button"
+            aria-label={label}
+            title={label}
+            onClick={() => onUtilityClick?.(type)}
+          >
+            <UtilityIcon type={type} />
+          </button>
         ))}
       </div>
+    </div>
+  );
+}
 
-      {/* Secondary navigation */}
-      <nav className="sc-nav">
-        <IconBookmark size={16} className="sc-icon" />
+function SecondaryNavigation({ activeHref, onEditClick }) {
+  return (
+    <nav className="amazon-header__secondary" aria-label="Seller navigation">
+      <span className="amazon-header__bookmark">
+        <BookmarkIcon />
+      </span>
 
-        {NAV_LINKS.map((label) => (
-          <a className="sc-nav-link" href="#order-preview" key={label}>
-            {label}
+      <div className="amazon-header__links">
+        {secondaryLinks.map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            className={
+              activeHref === link.href
+                ? "amazon-header__link is-active"
+                : "amazon-header__link"
+            }
+          >
+            {link.label}
           </a>
         ))}
+      </div>
 
-        <IconPencil size={16} className="sc-icon" />
-        {/* <span className="sc-nav-edit">
-        </span> */}
-      </nav>
+      <button
+        className="amazon-header__edit"
+        type="button"
+        aria-label="Edit navigation"
+        onClick={onEditClick}
+      >
+        <EditIcon />
+      </button>
+    </nav>
+  );
+}
+
+export default function AmazonHeader({
+  senderName = "Your Store",
+  marketplace = "United States",
+  accountHealth = "Healthy",
+  activeHref = "/amazonsell/orders/all",
+  onMenuClick,
+  onUtilityClick,
+  onEditClick,
+}) {
+  return (
+    <header className="amazon-header">
+      <MainHeader
+        senderName={senderName}
+        marketplace={marketplace}
+        accountHealth={accountHealth}
+        onMenuClick={onMenuClick}
+        onUtilityClick={onUtilityClick}
+      />
+
+      <SecondaryNavigation activeHref={activeHref} onEditClick={onEditClick} />
     </header>
   );
 }
