@@ -62,15 +62,29 @@ body {
   overflow: hidden;
   border-right: 1px solid var(--app-border);
   background: var(--app-surface);
+  transition: width 150ms ease, flex-basis 150ms ease;
+}
+
+/* Collapsed: icons only, the freed width goes to the main area. */
+.app-sidebar[data-collapsed='true'] {
+  width: 56px;
+  flex: 0 0 56px;
 }
 
 .app-brand {
+  display: flex;
+  align-items: center;
   padding: 18px 16px;
   font-size: 15px;
   font-weight: 600;
   color: var(--app-text);
   border-bottom: 1px solid var(--app-border);
   flex: 0 0 auto;
+}
+
+.app-sidebar[data-collapsed='true'] .app-brand {
+  padding: 18px 0;
+  justify-content: center;
 }
 
 .app-workspace {
@@ -110,6 +124,20 @@ body {
   background: var(--app-accent-soft);
   color: var(--app-accent);
   font-weight: 600;
+}
+
+/* Icon-only links while the sidebar is collapsed. */
+.app-sidebar[data-collapsed='true'] .app-nav-body {
+  display: none;
+}
+
+.app-sidebar[data-collapsed='true'] .app-nav-section {
+  margin-inline-end: 0;
+}
+
+.app-sidebar[data-collapsed='true'] .app-nav-link {
+  justify-content: center;
+  padding-inline: 0;
 }
 
 /* ---- Order form sections ----
