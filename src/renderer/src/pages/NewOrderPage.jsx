@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Flex, Loader, Modal } from '@mantine/core'
+import { Alert, Button, Flex, Group, Loader, Modal } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconAlertCircle } from '@tabler/icons-react'
+import { IconAlertCircle, IconDownload } from '@tabler/icons-react'
 import OrderEditor from '../invoice/OrderEditor.jsx'
 import OrderPreview from '../invoice/OrderPreview.jsx'
 import { createEmptyDraft, draftToPayload, orderToDraft } from '../../../shared/order.js'
@@ -64,6 +64,13 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
     [orderId]
   )
 
+  const handleDownloadPreview = useCallback(() => {
+    if (!previewDraft) return
+    // shortcut: no PNG/JPEG export API yet; window.print() lets the user Save as PDF.
+    // Upgrade to orderApi.downloadOrderPreview when the backend endpoint lands.
+    window.print()
+  }, [previewDraft])
+
   return (
     <>
       <div className="app-content-panel">
@@ -82,6 +89,15 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
         size="lg"
         centered
       >
+        <Group justify="flex-end" px="md" pb="xs" wrap="nowrap">
+          <Button
+            size="xs"
+            leftSection={<IconDownload size={14} />}
+            onClick={handleDownloadPreview}
+          >
+            Download Preview
+          </Button>
+        </Group>
         <OrderPreview order={previewDraft} />
       </Modal>
     </>
