@@ -1,0 +1,29 @@
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.app-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.app-sidebar {
+  width: 220px;
+  flex: 0 0 220px;
+  border-right: 1px solid #ddd;
+  background: #fafafa;
+}
+
+.app-workspace {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  background: #fff;
+}
+
+.app-content-panel {
+  border-right: 1px solid #ddd;
+}
