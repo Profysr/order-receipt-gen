@@ -1,0 +1,15 @@
+/* Package 1 block: the package toolbar, the shipping details and the package
+ * items table. Built from the captured Seller Central markup
+ * (code/package 1.html).
+ */
+
+/* The captured page shows white pills with a #888c8c border and dark labels;
+ * the shared stylesheet paints every .a-button-inner teal, so restore the
+ * captured colours here. */
+.order-preview .package-info .a-button-inner {
+  background: transparent !important;
+}
+
+.order-preview .package-info .a-button-text {
+  color: #0f1111 !important;
+}

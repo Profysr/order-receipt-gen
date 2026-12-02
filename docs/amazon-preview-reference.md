@@ -38,15 +38,15 @@ Row heights: row 1 ≈ 48px, row 2 ≈ 48px, row 3 (nav) ≈ 44px. Separators ar
 `Tax Collection Model: MarketplaceFacilitator` · `Tax Collection Responsible Party: Amazon Services LLC`
 
 ### 5. Order contents — table
-Columns: `Status` │ `Image` │ `Product name` │ `More information` │ `Quantity` │ `Unit price` │ `Proceeds`
+Columns: `Status` │ `Image` │ `Product name` │ `More information` │ `Quantity` │ `Unit price`
 - Status = green "Shipped" badge
 - More information = Condition / Order Item ID / ASIN / SKU + blue "transparency" tag
-- Proceeds = `Item subtotal:` · `Tax:` · `Refund:` (refund shown in `#c45500`)
+- Amazon's per-row `Proceeds` column (`Item subtotal:` · `Tax:` · `Refund:`, refund in `#c45500`) was **intentionally dropped** — replaced by the **Sales proceeds** sidebar (`components/OrderPreview/salesProceed.jsx`)
 
 ### 6. Package 1
 - Heading `Package 1`, then a row: `Action on package 1` + **Edit shipment** · **Print packing slip** pills
 - Grey info panel `#f4f5f6` (border `#e6ebf0`): `Ship date` · `Carrier` · `Shipping service` │ `Tracking ID` · `Ship from`
-- Then a second table (`Image` │ `Product name` │ `More information` │ `Quantity` │ `Proceeds` — no Unit price column)
+- Then a second table (`Image` │ `Product name` │ `More information` │ `Quantity` — no Unit price column; Amazon's `Proceeds` column likewise replaced by the sidebar)
 
 ### 7. Footer
 `© 1999-2026, Amazon.com, Inc. or its affiliates`
