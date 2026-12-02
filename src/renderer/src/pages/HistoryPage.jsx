@@ -47,7 +47,7 @@ export default function HistoryPage({ onEdit }) {
   }
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="app-history-panel">
       <Group justify="space-between" align="center" mb="md">
         <Text>Order history ({total})</Text>
         <Button onClick={load} size="xs" variant="default">

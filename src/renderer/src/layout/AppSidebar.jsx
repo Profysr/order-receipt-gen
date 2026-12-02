@@ -1,13 +1,12 @@
-import { Group, NavLink, ScrollArea, Stack, Text } from '@mantine/core'
+import { NavLink, ScrollArea, Stack } from '@mantine/core'
 import { IconHistory } from '@tabler/icons-react'
-
 
 export default function AppSidebar({ activeView, onNavigate }) {
   return (
     <aside className="app-sidebar">
       <div className="app-brand">Amazon Order Preview</div>
-      <ScrollArea style={{ height: '100%' }} offsetScrollbars="y">
-        <Stack gap="xs" p="md">
+      <ScrollArea style={{ flex: '1 1 auto', minHeight: 0 }} offsetScrollbars="y">
+        <Stack gap={4} p="sm">
           <NavLink
             component="button"
             active={activeView === 'new-order'}

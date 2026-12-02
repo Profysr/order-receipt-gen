@@ -5,7 +5,6 @@ import {
   Fieldset,
   Flex,
   Group,
-  ScrollArea,
   Stack,
   Text,
   TextInput,
@@ -48,7 +47,7 @@ export default function OrderForm({ form, onSave, saving = false }) {
     <form
       onSubmit={(event) => event.preventDefault()}
       noValidate
-      style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}
+      style={{ display: 'flex', flexDirection: 'column' }}
     >
       <Group justify="space-between" align="flex-start" gap="sm" mb="sm" wrap="nowrap">
         <div>
@@ -66,8 +65,7 @@ export default function OrderForm({ form, onSave, saving = false }) {
         </Button>
       </Group>
 
-      <ScrollArea flex={1} mih={0} offsetScrollbars="y" scrollbarSize={8}>
-        <Stack gap="sm">
+      <Stack gap="sm">
           <section>
             <Title order={4}>Order</Title>
             <Stack gap="xs" mt={6}>
@@ -262,8 +260,7 @@ export default function OrderForm({ form, onSave, saving = false }) {
               </Button>
             </Stack>
           </section>
-        </Stack>
-      </ScrollArea>
+      </Stack>
     </form>
   )
 }

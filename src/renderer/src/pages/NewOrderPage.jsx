@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useForm } from '@mantine/form'
-import { Alert, Button, Flex, Loader, ScrollArea } from '@mantine/core'
+import { Alert, Button, Flex, Loader } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { draftToPayload, orderToDraft } from '../../../shared/order.js'
@@ -115,15 +115,9 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
   }, [form, orderId])
 
   return (
-    <Flex gap="sm" mih={0} style={{ height: '100%' }}>
-      <ScrollArea style={{ width: '100%', height: '100%' }} offsetScrollbars="y">
-        <OrderForm
-          form={form}
-          onSave={handleSave}
-          saving={saving}
-        />
-      </ScrollArea>
-    </Flex>
+    <div className="app-content-panel">
+      <OrderForm form={form} onSave={handleSave} saving={saving} />
+    </div>
   )
 }
 
