@@ -3,14 +3,16 @@ import {
   Button,
   Divider,
   Fieldset,
-  Flex,
+  Grid,
   Group,
+  Select,
   Stack,
   Text,
   TextInput,
   Title
 } from '@mantine/core'
-import { IconPlus, IconTrash } from '@tabler/icons-react'
+import { IconTrash } from '@tabler/icons-react'
+import { SHIPPING_SERVICES, US_STATES } from '../../../shared/order.js'
 
 function readImageAsBase64(file) {
   return new Promise((resolve) => {
@@ -24,6 +26,15 @@ function digitsOnly(value, maxLength) {
   return String(value ?? '').replace(/\D/g, '').slice(0, maxLength)
 }
 
+// Tracking IDs are numeric for USPS but start with "1Z" for UPS.
+function trackingOnly(value) {
+  return String(value ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30)
+}
+
+function zipOnly(value) {
+  return String(value ?? '').replace(/[^\d-]/g, '').slice(0, 10)
+}
+
 export default function OrderForm({
   form,
   onSave,
@@ -32,32 +43,37 @@ export default function OrderForm({
   submitLabel = 'Save order',
   showHeader = true
 }) {
-  const [imagePreviews, setImagePreviews] = useState({}) // item index -> base64 data URL
+  const [imagePreview, setImagePreview] = useState(
+    () => form.values.items?.[0]?.productImage || ''
+  )
 
-  const handleImageChange = async (index, event) => {
+  const handleImageChange = async (event) => {
     const file = event.currentTarget.files?.[0]
     if (!file) return
     const base64 = await readImageAsBase64(file)
-    setImagePreviews((prev) => ({ ...prev, [index]: base64 }))
-    form.setFieldValue(`items.${index}.productImage`, base64)
+    setImagePreview(base64)
+    form.setFieldValue('items.0.productImage', base64)
   }
 
-  const handleRemoveImage = (index) => {
-    setImagePreviews((prev) => {
-      const { [index]: _removed, ...rest } = prev
-      return rest
-    })
-    form.setFieldValue(`items.${index}.productImage`, '')
+  const handleRemoveImage = () => {
+    setImagePreview('')
+    form.setFieldValue('items.0.productImage', '')
   }
 
   return (
     <form
       onSubmit={(event) => event.preventDefault()}
       noValidate
-      style={{ display: 'flex', flexDirection: 'column' }}
+      style={{ display: "flex", flexDirection: "column" }}
     >
       {showHeader && (
-        <Group justify="space-between" align="flex-start" gap="sm" mb="sm" wrap="nowrap">
+        <Group
+          justify="space-between"
+          align="flex-start"
+          gap="sm"
+          mb="sm"
+          wrap="nowrap"
+        >
           <div>
             <Title order={3}>New order</Title>
             <Text size="xs" c="dimmed">
@@ -78,199 +94,430 @@ export default function OrderForm({
       )}
 
       <Stack gap="sm">
-          <section>
-            <Title order={4}>Order</Title>
-            <Stack gap="xs" mt={6}>
-              <Flex gap="xs" wrap="wrap">
-                <TextInput
-                  label="Order number"
-                  placeholder="113-6013387-7461851"
-                  required
-                  style={{ flex: '1 1 240px' }}
-                  key={form.key('orderNumber')}
-                  {...form.getInputProps('orderNumber')}
-                />
-                <TextInput
-                  label="Tracking number"
-                  placeholder="1Z9999999999999999"
-                  required
-                  style={{ flex: '1 1 240px' }}
-                  key={form.key('trackingNumber')}
-                  {...form.getInputProps('trackingNumber')}
-                  onChange={(event) =>
-                    form.setFieldValue('trackingNumber', digitsOnly(event.currentTarget.value, 24))
-                  }
-                />
-              </Flex>
-              <Flex gap="xs" wrap="wrap">
-                <TextInput
-                  label="Order date"
-                  type="date"
-                  required
-                  style={{ flex: '1 1 180px' }}
-                  key={form.key('orderDate')}
-                  {...form.getInputProps('orderDate')}
-                />
-                <TextInput
-                  label="Payment method"
-                  placeholder="Credit card"
-                  required
-                  style={{ flex: '1 1 240px' }}
-                  key={form.key('paymentMethod')}
-                  {...form.getInputProps('paymentMethod')}
-                />
-              </Flex>
-            </Stack>
-          </section>
-
-          <Divider />
-
-          <section>
-            <Title order={4}>Buyer &amp; shipping</Title>
-            <Stack gap="xs" mt={6}>
+        <section>
+          <Title order={4}>Sender</Title>
+          <Grid gutter="xs" mt={6} align="flex-end">
+            <Grid.Col span={{ base: 12, sm: 8 }}>
               <TextInput
-                label="Buyer name"
-                placeholder="Danielle"
+                label="Sender name"
+                placeholder="EPIC TRADINGS LLC"
                 required
-                key={form.key('buyerName')}
-                {...form.getInputProps('buyerName')}
+                key={form.key("senderName")}
+                {...form.getInputProps("senderName")}
               />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 4 }}>
               <TextInput
-                label="Shipping address"
-                placeholder="123 Main St, Anytown, ST 12345"
+                label="Sender zip code"
+                placeholder="30253-5029"
                 required
-                key={form.key('shippingAddress')}
-                {...form.getInputProps('shippingAddress')}
+                key={form.key("senderZip")}
+                {...form.getInputProps("senderZip")}
+                onChange={(event) =>
+                  form.setFieldValue(
+                    "senderZip",
+                    zipOnly(event.currentTarget.value),
+                  )
+                }
               />
-            </Stack>
-          </section>
+            </Grid.Col>
+          </Grid>
+        </section>
 
-          <Divider />
+        <Divider />
 
-          <section>
-            <Title order={4}>Amounts</Title>
-            <Stack gap="xs" mt={6}>
-              <Flex gap="xs" wrap="wrap">
-                <TextInput
-                  label="Items total"
-                  placeholder="67.99"
-                  type="text"
-                  required
-                  style={{ flex: '1 1 140px' }}
-                  key={form.key('itemsTotal')}
-                  {...form.getInputProps('itemsTotal')}
-                />
-                <TextInput
-                  label="Tax"
-                  placeholder="5.61"
-                  type="text"
-                  required
-                  style={{ flex: '1 1 120px' }}
-                  key={form.key('tax')}
-                  {...form.getInputProps('tax')}
-                />
-                <TextInput
-                  label="Grand total"
-                  placeholder="73.60"
-                  type="text"
-                  required
-                  style={{ flex: '1 1 140px' }}
-                  key={form.key('grandTotal')}
-                  {...form.getInputProps('grandTotal')}
-                />
-              </Flex>
-            </Stack>
-          </section>
+        <section>
+          <Title order={4}>Order</Title>
+          <Grid gutter="xs" mt={6} align="flex-end">
+            <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>
+              <TextInput
+                label="Order ID"
+                placeholder="111-123456-12345678"
+                required
+                key={form.key("orderId")}
+                {...form.getInputProps("orderId")}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 3, lg: 3 }}>
+              <TextInput
+                label="Shipping date"
+                type="date"
+                required
+                key={form.key("shippingDate")}
+                {...form.getInputProps("shippingDate")}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 3, lg: 3 }}>
+              <TextInput
+                label="Expected delivery"
+                type="date"
+                required
+                key={form.key("expectedDelivery")}
+                {...form.getInputProps("expectedDelivery")}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 3, lg: 2 }}>
+              <TextInput
+                label="Purchase date"
+                type="date"
+                required
+                key={form.key("purchaseDate")}
+                {...form.getInputProps("purchaseDate")}
+              />
+            </Grid.Col>
+          </Grid>
+        </section>
 
-          <Divider />
+        <Divider />
 
-          <section>
-            <Title order={4}>Items</Title>
-            <Stack gap="xs" mt={6}>
-              {form.values.items.map((item, index) => (
-                <Flex key={index} gap="xs" wrap="wrap" style={{ alignItems: 'flex-end' }}>
-                  <TextInput
-                    label={`Product ${index + 1}`}
-                    placeholder="Wireless Mouse"
-                    style={{ flex: '2 1 220px' }}
-                    key={form.key(`items.${index}.product`)}
-                    {...form.getInputProps(`items.${index}.product`)}
+        <section>
+          <Title order={4}>Customer</Title>
+          <Grid gutter="xs" mt={6} align="flex-end">
+            <Grid.Col span={{ base: 12, sm: 6 }}>
+              <TextInput
+                label="Customer name"
+                placeholder="Corrie MacAllister"
+                required
+                key={form.key("customerName")}
+                {...form.getInputProps("customerName")}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 6 }}>
+              <TextInput
+                label="Dest street"
+                placeholder="Loon Lake"
+                required
+                key={form.key("destStreet")}
+                {...form.getInputProps("destStreet")}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
+              <Select
+                label="Dest state"
+                placeholder="WA"
+                data={US_STATES}
+                allowDeselect={false}
+                searchable
+                required
+                key={form.key("destState")}
+                {...form.getInputProps("destState")}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 3 }}>
+              <TextInput
+                label="Dest zip"
+                placeholder="99148-9625"
+                required
+                key={form.key("destZip")}
+                {...form.getInputProps("destZip")}
+                onChange={(event) =>
+                  form.setFieldValue(
+                    "destZip",
+                    zipOnly(event.currentTarget.value),
+                  )
+                }
+              />
+            </Grid.Col>
+          </Grid>
+        </section>
+
+        <Divider />
+
+        {/* <section>
+          <Title order={4}>Item</Title>
+          <Grid gutter="xs" mt={6} align="flex-end">
+            <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>
+              <TextInput
+                label="Product name"
+                placeholder="French Avenue Liquid Brunet Limited Edition Extrait"
+                required
+                key={form.key('items.0.productName')}
+                {...form.getInputProps('items.0.productName')}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 3, lg: 2 }}>
+              <TextInput
+                label="ASIN"
+                placeholder="B0GGJHDKN2"
+                required
+                key={form.key('items.0.asin')}
+                {...form.getInputProps('items.0.asin')}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 3, lg: 2 }}>
+              <TextInput
+                label="SKU"
+                placeholder="VY-NQQG-83TI"
+                required
+                key={form.key('items.0.sku')}
+                {...form.getInputProps('items.0.sku')}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 4, lg: 2 }}>
+              <TextInput
+                label="Order item ID"
+                placeholder="173396920676201"
+                required
+                key={form.key('items.0.orderItemId')}
+                {...form.getInputProps('items.0.orderItemId')}
+                onChange={(event) =>
+                  form.setFieldValue('items.0.orderItemId', digitsOnly(event.currentTarget.value, 20))
+                }
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 4, lg: 2 }}>
+              <TextInput
+                label="Quantity"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                step={1}
+                placeholder="1"
+                required
+                key={form.key('items.0.quantity')}
+                {...form.getInputProps('items.0.quantity')}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 4, lg: 2 }}>
+              <TextInput
+                label="Unit price"
+                placeholder="67.99"
+                required
+                key={form.key('items.0.unitPrice')}
+                {...form.getInputProps('items.0.unitPrice')}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 6, sm: 4, lg: 2 }}>
+              <TextInput
+                label="Tax"
+                placeholder="5.44"
+                required
+                key={form.key('tax')}
+                {...form.getInputProps('tax')}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 4, lg: 2 }}>
+              <Fieldset legend="Product image">
+                <Stack gap="xs">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    id="image-input-0"
+                    onChange={handleImageChange}
+                    style={{ display: 'none' }}
                   />
-                  <TextInput
-                    label="Qty"
-                    type="number"
-                    placeholder="1"
-                    inputMode="numeric"
-                    style={{ flex: '1 1 80px' }}
-                    key={form.key(`items.${index}.quantity`)}
-                    {...form.getInputProps(`items.${index}.quantity`)}
-                  />
-                  <TextInput
-                    label="Price"
-                    placeholder="25.00"
-                    type="text"
-                    style={{ flex: '1 1 100px' }}
-                    key={form.key(`items.${index}.price`)}
-                    {...form.getInputProps(`items.${index}.price`)}
-                  />
-                  <Fieldset legend="Product image" style={{ flex: '0 0 150px', minWidth: 0 }}>
-                    <Stack gap="xs">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        id={`image-input-${index}`}
-                        onChange={(event) => handleImageChange(index, event)}
-                        style={{ display: 'none' }}
+                  <Button
+                    type="button"
+                    size="xs"
+                    onClick={() => document.getElementById('image-input-0')?.click()}
+                  >
+                    {imagePreview ? 'Change image' : 'Choose image'}
+                  </Button>
+                  {imagePreview && (
+                    <Group gap="xs" align="center">
+                      <img
+                        src={imagePreview}
+                        alt="Product preview"
+                        style={{
+                          width: 60,
+                          height: 60,
+                          objectFit: 'cover',
+                          borderRadius: 4,
+                          border: '1px solid #ddd'
+                        }}
                       />
                       <Button
                         type="button"
                         size="xs"
-                        onClick={() => document.getElementById(`image-input-${index}`)?.click()}
+                        variant="default"
+                        color="red"
+                        onClick={handleRemoveImage}
                       >
-                        {imagePreviews[index] ? 'Change image' : 'Choose image'}
+                        <IconTrash size={14} />
                       </Button>
-                      {imagePreviews[index] && (
-                        <Group gap="xs" align="center">
-                          <img
-                            src={imagePreviews[index]}
-                            alt="Product preview"
-                            style={{
-                              width: 60,
-                              height: 60,
-                              objectFit: 'cover',
-                              borderRadius: 4,
-                              border: '1px solid #ddd'
-                            }}
-                          />
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="default"
-                            color="red"
-                            onClick={() => handleRemoveImage(index)}
-                          >
-                            <IconTrash size={14} />
-                          </Button>
-                        </Group>
-                      )}
-                    </Stack>
-                  </Fieldset>
-                </Flex>
-              ))}
-              <Button
-                type="button"
-                size="xs"
-                variant="default"
-                leftSection={<IconPlus size={14} />}
-                onClick={() =>
-                  form.append('items', { product: '', quantity: 1, price: '', productImage: '' })
+                    </Group>
+                  )}
+                </Stack>
+              </Fieldset>
+            </Grid.Col>
+          </Grid>
+        </section> */}
+
+        <section>
+          <Title order={4}>Item</Title>
+
+          <div className="item-layout">
+            {/* Left: Product image */}
+            <div className="item-image">
+              <Fieldset legend="Product image">
+                <Stack gap="xs">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    id="image-input-0"
+                    onChange={handleImageChange}
+                    style={{ display: "none" }}
+                  />
+
+                  <Button
+                    type="button"
+                    size="xs"
+                    onClick={() =>
+                      document.getElementById("image-input-0")?.click()
+                    }
+                  >
+                    {imagePreview ? "Change image" : "Choose image"}
+                  </Button>
+
+                  {imagePreview && (
+                    <Group gap="xs" align="center">
+                      <img
+                        src={imagePreview}
+                        alt="Product preview"
+                        style={{
+                          width: 80,
+                          height: 80,
+                          objectFit: "cover",
+                          borderRadius: 4,
+                          border: "1px solid #ddd",
+                        }}
+                      />
+
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="default"
+                        color="red"
+                        onClick={handleRemoveImage}
+                      >
+                        <IconTrash size={14} />
+                      </Button>
+                    </Group>
+                  )}
+                </Stack>
+              </Fieldset>
+            </div>
+
+            {/* Right: Product fields */}
+            <div className="item-fields">
+              <div className="field-product-name">
+                <TextInput
+                  label="Product name"
+                  placeholder="French Avenue Liquid Brunet Limited Edition Extrait"
+                  required
+                  key={form.key("items.0.productName")}
+                  {...form.getInputProps("items.0.productName")}
+                />
+              </div>
+
+              <div className="field-asin">
+                <TextInput
+                  label="ASIN"
+                  placeholder="B0GGJHDKN2"
+                  required
+                  key={form.key("items.0.asin")}
+                  {...form.getInputProps("items.0.asin")}
+                />
+              </div>
+
+              <div className="field-sku">
+                <TextInput
+                  label="SKU"
+                  placeholder="VY-NQQG-83TI"
+                  required
+                  key={form.key("items.0.sku")}
+                  {...form.getInputProps("items.0.sku")}
+                />
+              </div>
+
+              <div className="field-order-id">
+                <TextInput
+                  label="Order item ID"
+                  placeholder="173396920676201"
+                  required
+                  key={form.key("items.0.orderItemId")}
+                  {...form.getInputProps("items.0.orderItemId")}
+                  onChange={(event) =>
+                    form.setFieldValue(
+                      "items.0.orderItemId",
+                      digitsOnly(event.currentTarget.value, 20),
+                    )
+                  }
+                />
+              </div>
+
+              <div className="field-quantity">
+                <TextInput
+                  label="Quantity"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  step={1}
+                  placeholder="1"
+                  required
+                  key={form.key("items.0.quantity")}
+                  {...form.getInputProps("items.0.quantity")}
+                />
+              </div>
+
+              <div className="field-unit-price">
+                <TextInput
+                  label="Unit price"
+                  placeholder="67.99"
+                  required
+                  key={form.key("items.0.unitPrice")}
+                  {...form.getInputProps("items.0.unitPrice")}
+                />
+              </div>
+
+              <div className="field-tax">
+                <TextInput
+                  label="Tax"
+                  placeholder="5.44"
+                  required
+                  key={form.key("tax")}
+                  {...form.getInputProps("tax")}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <Divider />
+
+        <section>
+          <Title order={4}>Shipping</Title>
+          <Grid gutter="xs" mt={6} align="flex-end">
+            <Grid.Col span={{ base: 12, sm: 6 }}>
+              <Select
+                label="Shipping service"
+                placeholder="USPS Priority Mail"
+                data={SHIPPING_SERVICES}
+                allowDeselect={false}
+                searchable
+                required
+                key={form.key("shippingService")}
+                {...form.getInputProps("shippingService")}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 6 }}>
+              <TextInput
+                label="Tracking ID"
+                placeholder="9201990367007536409945"
+                required
+                key={form.key("trackingId")}
+                {...form.getInputProps("trackingId")}
+                onChange={(event) =>
+                  form.setFieldValue(
+                    "trackingId",
+                    trackingOnly(event.currentTarget.value),
+                  )
                 }
-              >
-                Add item
-              </Button>
-            </Stack>
-          </section>
+              />
+            </Grid.Col>
+          </Grid>
+        </section>
       </Stack>
     </form>
-  )
+  );
 }

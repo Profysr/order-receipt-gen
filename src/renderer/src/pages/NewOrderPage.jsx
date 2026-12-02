@@ -22,7 +22,7 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
   const today = localDateParts().date
   const initialValues = editOrder
     ? { ...createEmptyDraft({ date: today }), ...orderToDraft(editOrder) }
-    : createEmptyDraft({ orderNumber: bootstrap?.orderNumber || '', date: today })
+    : createEmptyDraft({ date: today })
 
   const [orderId, setOrderId] = useState(() => editOrder?.id ?? createId())
   const [saving, setSaving] = useState(false)
@@ -49,7 +49,7 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
         notifications.show({
           color: 'green',
           title: 'Order saved',
-          message: `Saved ${result.order.order_number}`
+          message: `Saved ${result.order.order_id}`
         })
       } catch (error) {
         notifications.show({
@@ -133,7 +133,7 @@ export function NewOrderPage({ editOrder = null }) {
 
   return (
     <NewOrderEditor
-      key={`${bootstrap.orderNumber}-${attempt}-${editOrder?.id ?? 'new'}`}
+      key={`${attempt}-${editOrder?.id ?? 'new'}`}
       bootstrap={bootstrap}
       editOrder={editOrder}
     />

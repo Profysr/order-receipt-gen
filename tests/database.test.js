@@ -17,48 +17,74 @@ function withStore(fn) {
   }
 }
 
-test('saves an order with items and a product image', () => {
+test('saves an order with its item and a product image', () => {
   withStore((db) => {
     const saved = db.saveOrder(
       {
-        orderNumber: '113-6013387-7461851',
-        trackingNumber: '1Z9999999999999999',
-        orderDate: '2026-12-02',
-        buyerName: 'Danielle',
-        shippingAddress: '123 Main St',
-        paymentMethod: 'Credit card',
-        itemsTotal: 67.99,
-        tax: 5.61,
-        grandTotal: 73.6
+        orderId: '111-5182195-7461851',
+        senderName: 'EPIC TRADINGS LLC',
+        senderZip: '30253-5029',
+        shippingDate: '2026-10-27',
+        expectedDelivery: '2026-11-04',
+        purchaseDate: '2026-10-26',
+        customerName: 'Corrie MacAllister',
+        destStreet: 'Loon Lake',
+        destState: 'WA',
+        destZip: '99148-9625',
+        shippingService: 'USPS Priority Mail',
+        trackingId: '9201990367007536409945',
+        subtotal: 6799,
+        tax: 544,
+        refund: 7343
       },
-      [{ product: 'Mouse', quantity: 2, price: 25, productImage: 'data:image/png;base64,AAA' }]
+      [
+        {
+          productName: 'Mouse',
+          asin: 'B0GGJHDKN2',
+          sku: 'VY-NQQG-83TI',
+          orderItemId: '173396920676201',
+          quantity: 2,
+          unitPrice: 3399,
+          productImage: 'data:image/png;base64,AAA'
+        }
+      ]
     )
 
     const order = db.getOrder(saved.id)
-    assert.equal(order.order_number, '113-6013387-7461851')
+    assert.equal(order.order_id, '111-5182195-7461851')
+    assert.equal(order.sender_zip, '30253-5029')
+    assert.equal(order.customer_name, 'Corrie MacAllister')
+    assert.equal(order.dest_state, 'WA')
+    assert.equal(order.shipping_service, 'USPS Priority Mail')
+    assert.equal(order.tracking_id, '9201990367007536409945')
+    assert.equal(order.subtotal, 6799)
+    assert.equal(order.refund, 7343)
     assert.equal(order.items.length, 1)
-    assert.equal(order.items[0].product, 'Mouse')
+    assert.equal(order.items[0].product_name, 'Mouse')
+    assert.equal(order.items[0].asin, 'B0GGJHDKN2')
+    assert.equal(order.items[0].order_item_id, '173396920676201')
+    assert.equal(order.items[0].unit_price, 3399)
     assert.equal(order.items[0].product_image, 'data:image/png;base64,AAA')
   })
 })
 
 test('orders round-trip through list', () => {
   withStore((db) => {
-    db.saveOrder({ orderNumber: 'ORD-0001' }, [])
-    db.saveOrder({ orderNumber: 'ORD-0002' }, [])
+    db.saveOrder({ orderId: 'ORD-0001' }, [])
+    db.saveOrder({ orderId: 'ORD-0002' }, [])
     const result = db.listOrders({ page: 1, pageSize: 10 })
     assert.equal(result.rows.length, 2)
     assert.equal(result.total, 2)
   })
 })
 
-test('list filters by order, tracking or buyer and paginates', () => {
+test('list filters by order, tracking or customer and paginates', () => {
   withStore((db) => {
     db.saveOrder(
-      { orderNumber: '113-6013387-7461851', trackingNumber: '1Z111', buyerName: 'Danielle' },
+      { orderId: '111-5182195-7461851', trackingId: '1Z111', customerName: 'Danielle' },
       []
     )
-    db.saveOrder({ orderNumber: 'ORD-0002', trackingNumber: '1Z222', buyerName: 'Marco' }, [])
+    db.saveOrder({ orderId: 'ORD-0002', trackingId: '1Z222', customerName: 'Marco' }, [])
 
     assert.equal(db.listOrders({ search: 'danielle' }).total, 1)
     assert.equal(db.listOrders({ search: '1Z222' }).total, 1)
@@ -73,7 +99,7 @@ test('list filters by order, tracking or buyer and paginates', () => {
 test('nextOrderNumber increments and keeps its own numbering scheme', () => {
   withStore((db) => {
     const first = db.nextOrderNumber()
-    db.saveOrder({ orderNumber: first }, [])
+    db.saveOrder({ orderId: first }, [])
     const second = db.nextOrderNumber()
     assert.equal(first, 'ORD-0001')
     assert.equal(second, 'ORD-0002')
@@ -82,19 +108,25 @@ test('nextOrderNumber increments and keeps its own numbering scheme', () => {
 
 test('nextOrderNumber is not reset by a user-entered order number', () => {
   withStore((db) => {
-    db.saveOrder({ orderNumber: '113-6013387-7461851' }, [])
-    db.saveOrder({ orderNumber: 'ORD-0001' }, [])
+    db.saveOrder({ orderId: '111-5182195-7461851' }, [])
+    db.saveOrder({ orderId: 'ORD-0001' }, [])
     assert.equal(db.nextOrderNumber(), 'ORD-0002')
   })
 })
 
 test('saving the same order id twice updates instead of duplicating', () => {
   withStore((db) => {
-    db.saveOrder({ id: 'fixed-id', orderNumber: 'A' }, [{ product: 'X', quantity: 1, price: 1 }])
-    db.saveOrder({ id: 'fixed-id', orderNumber: 'B' }, [{ product: 'Y', quantity: 2, price: 2 }])
+    db.saveOrder(
+      { id: 'fixed-id', orderId: 'A' },
+      [{ productName: 'X', quantity: 1, unitPrice: 1 }]
+    )
+    db.saveOrder(
+      { id: 'fixed-id', orderId: 'B' },
+      [{ productName: 'Y', quantity: 2, unitPrice: 2 }]
+    )
     const order = db.getOrder('fixed-id')
-    assert.equal(order.order_number, 'B')
+    assert.equal(order.order_id, 'B')
     assert.equal(order.items.length, 1)
-    assert.equal(order.items[0].product, 'Y')
+    assert.equal(order.items[0].product_name, 'Y')
   })
 })

@@ -17,7 +17,7 @@ import {
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle, IconEye, IconPencil, IconRefresh, IconSearch, IconTrash } from '@tabler/icons-react'
-import { formatMoney } from '../../../../shared/order.js'
+import { formatMoney, orderToDraft } from '../../../../shared/order.js'
 import OrderPreview from '../../invoice/OrderPreview.jsx'
 import './SavedOrdersPage.css'
 
@@ -103,13 +103,13 @@ function SavedOrdersPage({ onEdit }) {
   })
 
   const handleDelete = guard(async (row) => {
-    if (!window.confirm(`Delete order ${row.order_number}?`)) return
+    if (!window.confirm(`Delete order ${row.order_id}?`)) return
     await window.orderApi.deleteOrder(row.id)
     refresh()
     notifications.show({
       color: 'green',
       title: 'Order deleted',
-      message: `${row.order_number} was removed.`
+      message: `${row.order_id} was removed.`
     })
   })
 
@@ -204,26 +204,28 @@ function SavedOrdersPage({ onEdit }) {
           <Table highlightOnHover verticalSpacing="xs" horizontalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Order #</Table.Th>
-                <Table.Th>Date</Table.Th>
-                <Table.Th>Tracking #</Table.Th>
-                <Table.Th>Buyer</Table.Th>
-                <Table.Th>Shipping address</Table.Th>
-                <Table.Th style={{ textAlign: 'right' }}>Grand total</Table.Th>
+                <Table.Th>Order ID</Table.Th>
+                <Table.Th>Purchase date</Table.Th>
+                <Table.Th>Tracking ID</Table.Th>
+                <Table.Th>Customer</Table.Th>
+                <Table.Th>Destination</Table.Th>
+                <Table.Th style={{ textAlign: 'right' }}>Refund</Table.Th>
                 <Table.Th style={{ textAlign: 'right' }}>Actions</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {rows.map((order) => (
                 <Table.Tr key={order.id}>
-                  <Table.Td className="saved-orders-number">{order.order_number}</Table.Td>
-                  <Table.Td>{order.order_date}</Table.Td>
-                  <Table.Td>{order.tracking_number}</Table.Td>
-                  <Table.Td>{order.buyer_name}</Table.Td>
-                  <Table.Td>{order.shipping_address}</Table.Td>
-                  <Table.Td style={{ textAlign: 'right' }}>
-                    {formatMoney(order.grand_total)}
+                  <Table.Td className="saved-orders-number">{order.order_id}</Table.Td>
+                  <Table.Td>{order.purchase_date}</Table.Td>
+                  <Table.Td>{order.tracking_id}</Table.Td>
+                  <Table.Td>{order.customer_name}</Table.Td>
+                  <Table.Td>
+                    {[order.dest_street, order.dest_state, order.dest_zip]
+                      .filter(Boolean)
+                      .join(', ')}
                   </Table.Td>
+                  <Table.Td style={{ textAlign: 'right' }}>{formatMoney(order.refund)}</Table.Td>
                   <Table.Td style={{ textAlign: 'right' }}>
                     <Group gap={4} justify="flex-end" wrap="nowrap">
                       <Tooltip label="View" withArrow>
@@ -231,7 +233,7 @@ function SavedOrdersPage({ onEdit }) {
                           variant="subtle"
                           color="gray"
                           size="sm"
-                          aria-label={`View ${order.order_number}`}
+                          aria-label={`View ${order.order_id}`}
                           disabled={working}
                           onClick={() => handleView(order)}
                         >
@@ -243,7 +245,7 @@ function SavedOrdersPage({ onEdit }) {
                           variant="subtle"
                           color="gray"
                           size="sm"
-                          aria-label={`Edit ${order.order_number}`}
+                          aria-label={`Edit ${order.order_id}`}
                           disabled={working}
                           onClick={() => handleEdit(order)}
                         >
@@ -255,7 +257,7 @@ function SavedOrdersPage({ onEdit }) {
                           variant="subtle"
                           color="red"
                           size="sm"
-                          aria-label={`Delete ${order.order_number}`}
+                          aria-label={`Delete ${order.order_id}`}
                           disabled={working}
                           onClick={() => handleDelete(order)}
                         >
@@ -291,11 +293,11 @@ function SavedOrdersPage({ onEdit }) {
       <Modal
         opened={Boolean(viewing)}
         onClose={() => setViewing(null)}
-        title={viewing?.order_number || 'Order'}
+        title={viewing?.order_id || 'Order'}
         size={720}
         centered
       >
-        {viewing && <OrderPreview order={viewing} />}
+        {viewing && <OrderPreview order={orderToDraft(viewing)} />}
       </Modal>
     </Paper>
   )

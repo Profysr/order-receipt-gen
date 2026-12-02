@@ -85,36 +85,45 @@ Button radius: `6.25rem` (pill) per `--__TxpmBloYu`.
 
 | Form field (draft) | Amazon position |
 |---|---|
-| `orderNumber` | Order ID (header) |
-| `trackingNumber` | Tracking ID (package panel) |
-| `orderDate` | Ship by / Deliver by / Purchase date / Ship date |
-| `buyerName` | Ship to name + Contact Buyer |
-| `shippingAddress` | Ship to address |
-| `paymentMethod` | (not present on the Amazon page — see Open Questions) |
-| `itemsTotal` | Order summary totals + Proceeds |
-| `tax` | Order summary totals + Proceeds |
-| `grandTotal` | Order summary totals |
-| `items[].product` | Product name |
-| `items[].quantity` | Quantity |
-| `items[].price` | Unit price → Item subtotal |
-| `items[].productImage` | Image thumbnail (base64 data URL) |
+| `orderId` | Order ID (header) |
+| `senderName`, `senderZip` | "Ship from" line |
+| `shippingDate` | Ship by + Ship date |
+| `expectedDelivery` | Deliver by |
+| `purchaseDate` | Purchase date |
+| `customerName` | Ship to name + Contact Buyer |
+| `destStreet`, `destState`, `destZip` | Ship to address |
+| `shippingService` | Shipping service (order summary + package panel) |
+| `trackingId` | Tracking ID (package panel) |
+| `tax` | Tax (proceeds + order summary) |
+| `items[0].productName` | Product name |
+| `items[0].quantity` | Quantity |
+| `items[0].unitPrice` | Unit price → Item subtotal |
+| `items[0].asin`, `items[0].sku`, `items[0].orderItemId` | More information |
+| `items[0].productImage` | Image thumbnail (base64 data URL) |
 
-Static Amazon chrome (no form field): store name, marketplace, account-health badge, nav links, "Your Seller Order ID", Tax Collection Model/Party, Condition, Order Item ID, ASIN, SKU, transparency tag, Carrier, Shipping service, Fulfillment, Sales channel, Address Type, Ship from, footer copyright.
+Derived, never entered: **Item subtotal = quantity × unit price**, **Refund = subtotal + tax**
+(stored as `subtotal` / `refund` in cents).
+
+An order carries a single item, so the form has no "add item" button.
+
+Static Amazon chrome (no form field): marketplace, account-health badge, nav links, "Your Seller Order ID", Tax Collection Model/Party, Condition, transparency tag, Carrier, Fulfillment, Sales channel, Address Type, footer copyright.
 
 ---
 
 ## Build chunks
 
 - [x] **0. Research** — this file
-- [ ] **1. Amazon header + toolbar** — 3-row dark header + white toolbar; preview canvas sized ≥ 1080×768
-- [ ] **2. Sidebar table** — Order summary + Ship to boxes
-- [ ] **3. Main content** — More details, Order contents table, Package 1 section, footer
-- [ ] **4. Wiring + verification** — modal sizing/padding, `npm run build`, `npm test`
+- [x] **1. Amazon header + toolbar** — 3-row dark header + white toolbar; preview canvas sized ≥ 1080×768
+- [x] **2. Sidebar table** — Order summary + Ship to boxes
+- [x] **3. Main content** — More details, Order contents table, Package 1 section, footer
+- [x] **4. Wiring + verification** — modal sizing/padding, `npm run build`, `npm test`
 
-## Open questions (for the user)
+## Notes on the order form
 
-1. **Payment method** — our form has it, the Amazon page has no matching slot. Where should it go?
-2. **Refund row** — no refunds field. Currently omitted; show `Refund: $0.00` instead?
-3. **Status badge** — no status field. Hardcode "Shipped"?
-4. **Store identity** — "EPIC TRADINGS LLC" hardcoded, or configurable?
-5. **Deliver by date** — we only have `orderDate`; Ship by / Deliver by / Purchase date all show the same date today.
+- Every field is required; the bulk-import spreadsheet carries the same fields as columns.
+- ID fields (Order ID, ASIN, SKU, Order item ID, Tracking ID) are text inputs — real Amazon
+  values contain letters and dashes (e.g. `B0GGJHDKN2`, `VY-NQQG-83TI`, `1Z999…`).
+- Zip codes accept digits and one dash (`99148-9625`); unit price and tax are dollar text
+  (`67.99`) stored as cents.
+- The auto-generated `ORD-####` number is no longer pre-filled in the form — it only remains
+  as a database-level fallback when an order is saved without an ID.

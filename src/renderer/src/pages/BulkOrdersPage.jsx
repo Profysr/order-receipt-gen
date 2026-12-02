@@ -4,7 +4,7 @@ import { notifications } from '@mantine/notifications'
 import { IconCloudUpload, IconDownload, IconFileTypeXls } from '@tabler/icons-react'
 import OrderEditor from '../invoice/OrderEditor.jsx'
 import OrderPreview from '../invoice/OrderPreview.jsx'
-import { createEmptyDraft } from '../../../shared/order.js'
+import { createEmptyDraft, createEmptyItem } from '../../../shared/order.js'
 import { useBulkOrders } from './bulk/useBulkOrders.js'
 import { PreviewTable } from './bulk/PreviewTable.jsx'
 import { ValidationPanel } from './bulk/ValidationPanel.jsx'
@@ -68,7 +68,12 @@ export default function BulkOrdersPage() {
   // The entry currently being edited in the form modal.
   const editingEntry = validation?.rows.find((r) => r.rowNumber === editingRowNumber)?.entry ?? null
   const editInitialValues = editingEntry
-    ? { ...createEmptyDraft({ date: today() }), ...editingEntry, items: editingEntry.items ?? [] }
+    ? {
+        ...createEmptyDraft({ date: today() }),
+        ...editingEntry,
+        // The form edits a single item; imported rows carry the item inline.
+        items: editingEntry.items?.length ? editingEntry.items : [createEmptyItem()]
+      }
     : null
 
   const handleEditModalSave = useCallback(

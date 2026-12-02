@@ -45,18 +45,32 @@ function createWindow() {
             const saved = await api.saveOrder({
               order: {
                 id: 'smoke-order-1',
-                orderNumber: bootstrap.orderNumber,
-                trackingNumber: '1Z9999999999999999',
-                orderDate: '2026-12-02',
-                buyerName: 'Smoke Buyer',
-                shippingAddress: '123 Main St',
-                paymentMethod: 'Credit card',
-                itemsTotal: 6799,
+                orderId: bootstrap.orderNumber,
+                senderName: 'EPIC TRADINGS LLC',
+                senderZip: '30253-5029',
+                shippingDate: '2026-10-27',
+                expectedDelivery: '2026-11-04',
+                purchaseDate: '2026-10-26',
+                customerName: 'Smoke Buyer',
+                destStreet: 'Loon Lake',
+                destState: 'WA',
+                destZip: '99148-9625',
+                shippingService: 'USPS Priority Mail',
+                trackingId: '1Z9999999999999999',
+                subtotal: 6799,
                 tax: 561,
-                grandTotal: 7360
+                refund: 7360
               },
               items: [
-                { product: 'Mouse', quantity: 2, price: 2500, productImage: 'data:image/png;base64,AAA' }
+                {
+                  productName: 'Mouse',
+                  asin: 'B0GGJHDKN2',
+                  sku: 'VY-NQQG-83TI',
+                  orderItemId: '173396920676201',
+                  quantity: 2,
+                  unitPrice: 2500,
+                  productImage: 'data:image/png;base64,AAA'
+                }
               ]
             })
 
@@ -72,13 +86,13 @@ function createWindow() {
             return {
               ok: true,
               bootstrap,
-              savedOrderNumber: saved.order.order_number,
-              savedItemsTotal: saved.order.items_total,
+              savedOrderId: saved.order.order_id,
+              savedSubtotal: saved.order.subtotal,
               savedImage: saved.order.items[0].product_image,
               listCount: list.rows.length,
               total: list.total,
-              fetchedBuyer: fetched.buyer_name,
-              fetchedItemPrice: fetched.items[0].price,
+              fetchedCustomer: fetched.customer_name,
+              fetchedItemUnitPrice: fetched.items[0].unit_price,
               deleted: deleted.deleted,
               afterDelete: afterDelete.total,
               templateHeaders: parsed.headers.length,
@@ -89,14 +103,14 @@ function createWindow() {
         .then((result) => {
           const ok =
             result.ok &&
-            result.savedOrderNumber === 'ORD-0001' &&
-            result.savedItemsTotal === 6799 &&
+            result.savedOrderId === 'ORD-0001' &&
+            result.savedSubtotal === 6799 &&
             result.savedImage === 'data:image/png;base64,AAA' &&
-            result.fetchedBuyer === 'Smoke Buyer' &&
-            result.fetchedItemPrice === 2500 &&
+            result.fetchedCustomer === 'Smoke Buyer' &&
+            result.fetchedItemUnitPrice === 2500 &&
             result.deleted === true &&
             result.afterDelete === result.total - 1 &&
-            result.templateHeaders === 9 &&
+            result.templateHeaders === 19 &&
             result.templateRows === 1
           console.log(ok ? 'SMOKE_TEST_OK' : 'SMOKE_TEST_FAIL', JSON.stringify(result))
         })

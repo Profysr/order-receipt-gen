@@ -95,8 +95,8 @@ function buildInstructionsSheet(workbook) {
       formatExample(column)
     ]),
     [],
-    ['Order number', 'No', 'Not a column — the app generates one (ORD-0001).', ''],
-    ['Date', 'Yes', 'Pre-filled with today. Leave empty to use today.', ''],
+    ['Order ID', 'Yes', 'The Amazon order ID, e.g. 111-123456-12345678.', ''],
+    ['Dates', 'Yes', 'Written as yyyy-mm-dd.', ''],
     [
       'Tracking / ZIP',
       'Yes',
