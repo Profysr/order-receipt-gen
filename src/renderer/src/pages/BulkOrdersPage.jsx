@@ -123,13 +123,14 @@ export default function BulkOrdersPage() {
           style={{
             borderStyle: 'dashed',
             borderWidth: 1,
-            background: 'var(--mantine-color-default-hover)'
+            borderColor: 'var(--app-border-strong)',
+            background: 'var(--app-surface)'
           }}
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}
         >
           <Stack align="center" gap="sm">
-            <ThemeIcon size={48} radius="xl" variant="light" color="blue">
+            <ThemeIcon size={48} radius="xl" variant="light" color="pine">
               <IconCloudUpload size={25} />
             </ThemeIcon>
 
@@ -153,7 +154,7 @@ export default function BulkOrdersPage() {
             {!file ? (
               <Button
                 size="sm"
-                variant="light"
+                variant="default"
                 onClick={() => fileInputRef.current?.click()}
               >
                 Browse Files

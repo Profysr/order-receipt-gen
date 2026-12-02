@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import {
   Button,
-  Divider,
-  Fieldset,
   Grid,
   Group,
   Select,
@@ -11,8 +9,8 @@ import {
   TextInput,
   Title
 } from '@mantine/core'
-import { IconTrash } from '@tabler/icons-react'
-import { SHIPPING_SERVICES, US_STATES } from '../../../shared/order.js'
+import { SHIPPING_SERVICES } from '../../../shared/order.js'
+import { US_STATE_OPTIONS } from '../../../shared/us-states.js'
 
 function readImageAsBase64(file) {
   return new Promise((resolve) => {
@@ -93,9 +91,9 @@ export default function OrderForm({
         </Group>
       )}
 
-      <Stack gap="sm">
-        <section>
-          <Title order={4}>Sender</Title>
+      <Stack gap="md">
+        <section className="order-section">
+          <Title order={4} className="order-section-title">Sender</Title>
           <Grid gutter="xs" mt={6} align="flex-end">
             <Grid.Col span={{ base: 12, sm: 8 }}>
               <TextInput
@@ -124,10 +122,8 @@ export default function OrderForm({
           </Grid>
         </section>
 
-        <Divider />
-
-        <section>
-          <Title order={4}>Order</Title>
+        <section className="order-section">
+          <Title order={4} className="order-section-title">Order</Title>
           <Grid gutter="xs" mt={6} align="flex-end">
             <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>
               <TextInput
@@ -168,10 +164,8 @@ export default function OrderForm({
           </Grid>
         </section>
 
-        <Divider />
-
-        <section>
-          <Title order={4}>Customer</Title>
+        <section className="order-section">
+          <Title order={4} className="order-section-title">Customer</Title>
           <Grid gutter="xs" mt={6} align="flex-end">
             <Grid.Col span={{ base: 12, sm: 6 }}>
               <TextInput
@@ -195,7 +189,7 @@ export default function OrderForm({
               <Select
                 label="Dest state"
                 placeholder="WA"
-                data={US_STATES}
+                data={US_STATE_OPTIONS}
                 allowDeselect={false}
                 searchable
                 required
@@ -221,136 +215,16 @@ export default function OrderForm({
           </Grid>
         </section>
 
-        <Divider />
-
-        {/* <section>
-          <Title order={4}>Item</Title>
-          <Grid gutter="xs" mt={6} align="flex-end">
-            <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>
-              <TextInput
-                label="Product name"
-                placeholder="French Avenue Liquid Brunet Limited Edition Extrait"
-                required
-                key={form.key('items.0.productName')}
-                {...form.getInputProps('items.0.productName')}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 3, lg: 2 }}>
-              <TextInput
-                label="ASIN"
-                placeholder="B0GGJHDKN2"
-                required
-                key={form.key('items.0.asin')}
-                {...form.getInputProps('items.0.asin')}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 3, lg: 2 }}>
-              <TextInput
-                label="SKU"
-                placeholder="VY-NQQG-83TI"
-                required
-                key={form.key('items.0.sku')}
-                {...form.getInputProps('items.0.sku')}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 4, lg: 2 }}>
-              <TextInput
-                label="Order item ID"
-                placeholder="173396920676201"
-                required
-                key={form.key('items.0.orderItemId')}
-                {...form.getInputProps('items.0.orderItemId')}
-                onChange={(event) =>
-                  form.setFieldValue('items.0.orderItemId', digitsOnly(event.currentTarget.value, 20))
-                }
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 4, lg: 2 }}>
-              <TextInput
-                label="Quantity"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                step={1}
-                placeholder="1"
-                required
-                key={form.key('items.0.quantity')}
-                {...form.getInputProps('items.0.quantity')}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 4, lg: 2 }}>
-              <TextInput
-                label="Unit price"
-                placeholder="67.99"
-                required
-                key={form.key('items.0.unitPrice')}
-                {...form.getInputProps('items.0.unitPrice')}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 6, sm: 4, lg: 2 }}>
-              <TextInput
-                label="Tax"
-                placeholder="5.44"
-                required
-                key={form.key('tax')}
-                {...form.getInputProps('tax')}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 4, lg: 2 }}>
-              <Fieldset legend="Product image">
-                <Stack gap="xs">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    id="image-input-0"
-                    onChange={handleImageChange}
-                    style={{ display: 'none' }}
-                  />
-                  <Button
-                    type="button"
-                    size="xs"
-                    onClick={() => document.getElementById('image-input-0')?.click()}
-                  >
-                    {imagePreview ? 'Change image' : 'Choose image'}
-                  </Button>
-                  {imagePreview && (
-                    <Group gap="xs" align="center">
-                      <img
-                        src={imagePreview}
-                        alt="Product preview"
-                        style={{
-                          width: 60,
-                          height: 60,
-                          objectFit: 'cover',
-                          borderRadius: 4,
-                          border: '1px solid #ddd'
-                        }}
-                      />
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="default"
-                        color="red"
-                        onClick={handleRemoveImage}
-                      >
-                        <IconTrash size={14} />
-                      </Button>
-                    </Group>
-                  )}
-                </Stack>
-              </Fieldset>
-            </Grid.Col>
-          </Grid>
-        </section> */}
-
-        <section>
-          <Title order={4}>Item</Title>
+        <section className="order-section">
+          <Title order={4} className="order-section-title">Item</Title>
 
           <div className="item-layout">
-            {/* Left: Product image */}
+            {/* Left: product image upload */}
             <div className="item-image">
-              <Fieldset legend="Product image">
-                <Stack gap="xs">
+              <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                <div className="image-upload-label">Product image</div>
+
+                <div className="image-upload">
                   <input
                     type="file"
                     accept="image/*"
@@ -359,43 +233,57 @@ export default function OrderForm({
                     style={{ display: "none" }}
                   />
 
-                  <Button
-                    type="button"
-                    size="xs"
-                    onClick={() =>
-                      document.getElementById("image-input-0")?.click()
-                    }
-                  >
-                    {imagePreview ? "Change image" : "Choose image"}
-                  </Button>
-
-                  {imagePreview && (
-                    <Group gap="xs" align="center">
+                  {imagePreview ? (
+                    <>
                       <img
+                        className="image-upload-preview"
                         src={imagePreview}
                         alt="Product preview"
-                        style={{
-                          width: 80,
-                          height: 80,
-                          objectFit: "cover",
-                          borderRadius: 4,
-                          border: "1px solid #ddd",
-                        }}
                       />
+
+                      <Group gap="xs">
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="default"
+                          onClick={() =>
+                            document.getElementById("image-input-0")?.click()
+                          }
+                        >
+                          Change image
+                        </Button>
+
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={handleRemoveImage}
+                        >
+                          Remove
+                        </Button>
+                      </Group>
+                    </>
+                  ) : (
+                    <>
+                      <Text size="xs" c="dimmed" ta="center">
+                        PNG or JPG
+                      </Text>
 
                       <Button
                         type="button"
                         size="xs"
                         variant="default"
-                        color="red"
-                        onClick={handleRemoveImage}
+                        onClick={() =>
+                          document.getElementById("image-input-0")?.click()
+                        }
                       >
-                        <IconTrash size={14} />
+                        Choose image
                       </Button>
-                    </Group>
+                    </>
                   )}
-                </Stack>
-              </Fieldset>
+                </div>
+              </div>
             </div>
 
             {/* Right: Product fields */}
@@ -483,10 +371,8 @@ export default function OrderForm({
           </div>
         </section>
 
-        <Divider />
-
-        <section>
-          <Title order={4}>Shipping</Title>
+        <section className="order-section">
+          <Title order={4} className="order-section-title">Shipping</Title>
           <Grid gutter="xs" mt={6} align="flex-end">
             <Grid.Col span={{ base: 12, sm: 6 }}>
               <Select

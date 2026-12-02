@@ -1,3 +1,26 @@
+/* ---- Palette ----
+   Warm neutral canvas, near-white surfaces, one deep pine accent. */
+:root {
+  --app-canvas: #f1efea;
+  --app-surface: #fbfaf8;
+  --app-section: #f5f3ef;
+  --app-border: #e2ddd5;
+  --app-border-strong: #d6d0c6;
+  --app-text: #2b2724;
+  --app-text-muted: #6e675e;
+  --app-accent: #2f5d50;
+  --app-accent-soft: #e7eeeb;
+}
+
+/* Mantine scopes its own colour variables to the colour-scheme attribute,
+   so the overrides need the same selector to win. */
+:root[data-mantine-color-scheme='light'] {
+  --mantine-color-text: var(--app-text);
+  --mantine-color-dimmed: var(--app-text-muted);
+  --mantine-color-placeholder: #a49c91;
+  --mantine-color-anchor: var(--app-accent);
+}
+
 html,
 body,
 #root {
@@ -7,7 +30,8 @@ body,
 
 body {
   overflow: hidden;
-  background: #eef0f3;
+  background: var(--app-canvas);
+  color: var(--app-text);
 }
 
 /* Row: sidebar on the left, main area filling the rest. */
@@ -16,7 +40,7 @@ body {
   flex-direction: row;
   height: 100vh;
   overflow: hidden;
-  background: #eef0f3;
+  background: var(--app-canvas);
 }
 
 /* Column: the workspace fills the main area. */
@@ -36,16 +60,16 @@ body {
   flex: 0 0 220px;
   height: 100%;
   overflow: hidden;
-  border-right: 1px solid #e2e5e9;
-  background: #ffffff;
+  border-right: 1px solid var(--app-border);
+  background: var(--app-surface);
 }
 
 .app-brand {
   padding: 18px 16px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
-  border-bottom: 1px solid #eef0f3;
+  color: var(--app-text);
+  border-bottom: 1px solid var(--app-border);
   flex: 0 0 auto;
 }
 
@@ -54,7 +78,7 @@ body {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  background: #eef0f3;
+  background: var(--app-canvas);
 }
 
 /* A page sits on the gray workspace; its own card provides the surface. */
@@ -66,37 +90,121 @@ body {
 .app-content-panel {
   margin: 24px;
   padding: 24px;
-  border: 1px solid #e2e5e9;
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-surface);
 }
 
-/* ---- Amazon Item Fields Grid ---- */
+/* Sidebar navigation */
+.app-nav-link {
+  border-radius: 4px;
+  color: var(--app-text-muted);
+  font-weight: 500;
+}
+.app-nav-link:hover {
+  background: var(--app-section);
+  color: var(--app-text);
+}
 
+.app-nav-link[data-active] {
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-weight: 600;
+}
+
+/* ---- Order form sections ----
+   One container per section: hairline border, warm fill, accent rule on the
+   heading. The inputs stay flat inside it. */
+.mantine-InputWrapper-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--app-text-muted);
+  margin-bottom: 4px;
+}
+
+.order-section {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-section);
+}
+
+.order-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--app-text);
+}
+
+.order-section-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--app-accent);
+}
+
+/* Item section: image upload on the left, item fields on the right. */
 .item-layout {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
+  grid-template-columns: 190px minmax(0, 1fr);
   gap: 16px;
-  margin-top: 6px;
-  align-items: start;
+  margin-top: 10px;
+  align-items: stretch;
 }
 
-.item-image {
+.item-layout .item-image {
+  display: flex;
   min-width: 0;
 }
 
 .item-fields {
   display: grid;
-  grid-template-columns:
-    minmax(280px, 1.4fr)
-    repeat(2, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   align-items: end;
 }
 
 .item-fields > div {
   min-width: 0;
+}
+
+/* The product name needs the full row. */
+.field-product-name {
+  grid-column: 1 / -1;
+}
+
+/* Image upload: neutral, dashed, aligned with the input block beside it. */
+.image-upload-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--app-text-muted);
+  margin-bottom: 4px;
+}
+
+.image-upload {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--app-border-strong);
+  border-radius: 6px;
+  background: var(--app-surface);
+}
+
+.image-upload-preview {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border: 1px solid var(--app-border);
+  border-radius: 4px;
+  background: #ffffff;
 }
 
 /* Responsive layout */
@@ -106,11 +214,7 @@ body {
   }
 
   .item-fields {
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  }
-
-  .field-product-name {
-    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

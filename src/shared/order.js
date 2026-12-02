@@ -1,33 +1,11 @@
-// Mapping between the SQLite row shape (snake_case) and the form shape
-// (camelCase). Money is stored as integer minor units (cents) so amounts
-// never drift, matching the Invoice Generator app.
+// Mapping between the SQLite row shape (snake_case) and the form shape (camelCase). Money is stored as integer minor units (cents) so amounts never drift, matching the Invoice Generator app.
 
 // Sender name shown in the Amazon-style preview header and the "Ship from" line.
 export const DEFAULT_SENDER_NAME = 'EPIC TRADINGS LLC'
 
-// Dropdown options for the order form.
-export const US_STATES = [
-  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN',
-  'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH',
-  'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT',
-  'VT', 'VA', 'WA', 'WV', 'WI', 'WY'
-]
-
 export const SHIPPING_SERVICES = [
-  'Standard',
   'USPS Priority Mail',
-  'USPS Priority Mail Express',
-  'USPS Ground Advantage',
-  'UPS Ground',
-  'UPS 2nd Day Air',
-  'UPS Next Day Air',
-  'UPS Surepost',
-  'FedEx Home Delivery',
-  'FedEx 2Day',
-  'FedEx Express Saver',
-  'DHL Express Worldwide',
-  'International Priority',
-  'International Economy'
+  'USPS Ground Advantage'
 ]
 
 export function toCents(value, field = 'Amount') {

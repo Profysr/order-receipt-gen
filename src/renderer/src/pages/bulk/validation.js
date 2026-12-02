@@ -4,7 +4,7 @@
 // into the single item of the order), then checked. Normalized rows use the
 // order form's field names, so they map 1:1 onto the database columns.
 import { ITEM_FIELDS, REQUIRED_FIELDS } from '../../../../shared/bulk-template.js'
-import { US_STATES } from '../../../../shared/order.js'
+import { US_STATE_OPTIONS } from '../../../../shared/us-states.js'
 
 export { REQUIRED_FIELDS }
 
@@ -113,7 +113,7 @@ export function validateOrderImport({ headers, rows, maxRows = MAX_ROWS_PER_BATC
       }
     })
 
-    if (entry.destState && !US_STATES.includes(String(entry.destState).toUpperCase())) {
+    if (entry.destState && !US_STATE_OPTIONS.some((o) => o.value === String(entry.destState).toUpperCase())) {
       errors.push('Dest state must be a two-letter US state code')
     }
 

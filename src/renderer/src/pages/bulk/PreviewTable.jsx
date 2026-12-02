@@ -59,7 +59,7 @@ export const PreviewTable = memo(function PreviewTable({
               return (
                 <Table.Tr
                   key={rowNumber}
-                  style={{ backgroundColor: result.isValid ? undefined : '#fee2e2' }}
+                  style={{ backgroundColor: result.isValid ? undefined : '#f7ecea' }}
                 >
                   <Table.Td>
                     <Checkbox
@@ -123,7 +123,7 @@ export const PreviewTable = memo(function PreviewTable({
         >
           <Stack p="md" gap="sm">
             <Group wrap="nowrap">
-              <IconAlertCircle size={16} stroke={1.5} color="#dc3545" style={{ flexShrink: 0 }} />
+              <IconAlertCircle size={16} stroke={1.5} color="#9b3b32" style={{ flexShrink: 0 }} />
               <Text fw={600} size="xs">
                 {errorRow.entry.trackingId || 'Unknown tracking'}
               </Text>
@@ -135,7 +135,7 @@ export const PreviewTable = memo(function PreviewTable({
                   p="xs"
                   radius="sm"
                   withBorder
-                  style={{ borderLeft: '3px solid #dc3545' }}
+                  style={{ borderLeft: '3px solid #9b3b32' }}
                 >
                   <Text size="xs">{error}</Text>
                 </Paper>

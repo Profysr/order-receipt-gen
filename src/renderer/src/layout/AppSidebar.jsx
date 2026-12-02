@@ -12,6 +12,7 @@ export default function AppSidebar({ activeView, onNavigate }) {
         <Stack gap={4} p="sm">
           <NavLink
             component="button"
+            className="app-nav-link"
             active={activeView === 'new-order'}
             onClick={() => onNavigate('new-order')}
             leftSection={<IconPlus size={16} />}
@@ -20,6 +21,7 @@ export default function AppSidebar({ activeView, onNavigate }) {
           />
           <NavLink
             component="button"
+            className="app-nav-link"
             active={activeView === 'history'}
             onClick={() => onNavigate('history')}
             leftSection={<IconHistory size={16} />}
@@ -28,6 +30,7 @@ export default function AppSidebar({ activeView, onNavigate }) {
           />
           <NavLink
             component="button"
+            className="app-nav-link"
             active={activeView === 'bulk-orders'}
             onClick={() => onNavigate('bulk-orders')}
             leftSection={<IconCloudUpload size={16} />}

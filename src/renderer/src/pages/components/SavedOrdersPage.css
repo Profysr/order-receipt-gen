@@ -1,5 +1,5 @@
 .saved-orders-panel {
-  background: var(--mantine-color-body);
+  background: var(--app-surface);
 }
 
 .saved-orders-search {
