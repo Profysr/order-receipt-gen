@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, protocol } from 'electron'
 import { join } from 'node:path'
 import { createDatabaseStore, initializeUserData } from './database.js'
 import { createImageStore } from './images.js'
+import { imageMimeType } from '../shared/image-rules.js'
 import { buildTemplateBuffer, parseSpreadsheet } from './spreadsheet.js'
 
 let database
@@ -54,14 +55,25 @@ function createWindow() {
 
             const bootstrap = await api.getBootstrap()
 
-            // A 1x1 PNG uploaded through the real image pipeline.
-            const png = Uint8Array.from(
+            // The real upload path: decode an image, draw it on a canvas and
+            // encode it as WebP.
+            const source = Uint8Array.from(
               atob(
                 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
               ),
               (character) => character.charCodeAt(0)
             )
-            const uploaded = await api.saveImage(png)
+            const bitmap = await createImageBitmap(
+              new Blob([source], { type: 'image/png' })
+            )
+            const canvas = document.createElement('canvas')
+            canvas.width = bitmap.width
+            canvas.height = bitmap.height
+            canvas.getContext('2d').drawImage(bitmap, 0, 0)
+            const blob = await new Promise((resolve) =>
+              canvas.toBlob(resolve, 'image/webp', 0.82)
+            )
+            const uploaded = await api.saveImage(new Uint8Array(await blob.arrayBuffer()))
 
             const saved = await api.saveOrder({
               order: {
@@ -111,6 +123,7 @@ function createWindow() {
               savedSubtotal: saved.order.subtotal,
               savedImage: saved.order.items[0].product_image,
               uploadedPath: uploaded.path,
+              webpEncoded: blob.type === 'image/webp',
               listCount: list.rows.length,
               total: list.total,
               fetchedCustomer: fetched.customer_name,
@@ -128,6 +141,7 @@ function createWindow() {
             result.savedOrderId === 'ORD-0001' &&
             result.savedSubtotal === 6799 &&
             result.savedImage === result.uploadedPath &&
+            result.webpEncoded === true &&
             result.fetchedCustomer === 'Smoke Buyer' &&
             result.fetchedItemUnitPrice === 2500 &&
             result.deleted === true &&
@@ -150,7 +164,7 @@ function registerImageProtocol() {
     if (!data) return new Response('Not found', { status: 404 })
     return new Response(data, {
       headers: {
-        'Content-Type': relativePath.endsWith('.png') ? 'image/png' : 'image/jpeg',
+        'Content-Type': imageMimeType(relativePath),
         // The preview export draws these images on a canvas.
         'Access-Control-Allow-Origin': '*'
       }

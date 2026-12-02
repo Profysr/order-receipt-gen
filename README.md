@@ -41,13 +41,27 @@ the Invoice Generator app. `src/shared/order.js` owns the mapping in both direct
 
 `orders` table: order_number, tracking_number, order_date, buyer_name,
 shipping_address, payment_method, items_total, tax, grand_total, timestamps.
-`order_items` table: product, quantity, price, product_image (base64 data URL).
+`order_items` table: product, quantity, price, product_image (relative path to the image file).
+
+## Product images
+
+Images are **files**, not database blobs:
+
+- The renderer decodes the picked PNG/JPG, resizes it (long edge ≤ 1000 px) and re-encodes it
+  as **WebP** with a canvas — one format on disk, no image library in the app.
+- The file is written to `%APPDATA%\amazon-order-preview\images\<uuid>.webp`; the database only
+  keeps the relative path (`images/<uuid>.webp`).
+- The main process serves them to the renderer over the `amz-img://` scheme.
+- Limits: 5 MB input, 2 MB stored, PNG/JPG input only (checked by magic bytes).
+- Files are deleted when the order is deleted or the image is replaced or removed; a sweep at
+  startup deletes files no order refers to any more.
+- Back up the whole `amazon-order-preview` folder — copying `orders.sqlite` alone loses the images.
 
 ## Current scope (this cycle)
 
 - **Order form** with fields: Order number, Tracking number, Order date, Buyer name, Shipping address, Payment method, Items total, Tax, Grand total
 - **Items table**: Product name, Quantity, Price, Product image (file upload with thumbnail preview)
-- **Save** — stores the order and its line items (including product image as base64) in SQLite
+- **Save** — stores the order and its line items in SQLite, and the product image as a WebP file
 - **History** — lists saved orders with edit/delete
 
 ## Not yet implemented

@@ -99,7 +99,7 @@ Button radius: `6.25rem` (pill) per `--__TxpmBloYu`.
 | `items[0].quantity` | Quantity |
 | `items[0].unitPrice` | Unit price → Item subtotal |
 | `items[0].asin`, `items[0].sku`, `items[0].orderItemId` | More information |
-| `items[0].productImage` | Image thumbnail (base64 data URL) |
+| `items[0].productImage` | Image thumbnail (WebP file in the app's images folder) |
 
 Derived, never entered: **Item subtotal = quantity × unit price**, **Refund = subtotal + tax**
 (stored as `subtotal` / `refund` in cents).

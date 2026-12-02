@@ -15,6 +15,7 @@ import { notifications } from "@mantine/notifications";
 import { SHIPPING_SERVICES } from "../../../shared/order.js";
 import { US_STATE_OPTIONS } from "../../../shared/us-states.js";
 import { checkImageFile } from "../../../shared/image-rules.js";
+import { convertToWebP } from "./imageUpload.js";
 import { imageUrl } from "./imageUrl.js";
 
 function digitsOnly(value, maxLength) {
@@ -64,7 +65,7 @@ export default function OrderForm({
       if (!window.orderApi?.saveImage) {
         throw new Error("The application API is unavailable.");
       }
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      const bytes = await convertToWebP(file);
       const saved = await window.orderApi.saveImage(bytes);
       setImagePreview(imageUrl(saved.path));
       form.setFieldValue("items.0.productImage", saved.path);

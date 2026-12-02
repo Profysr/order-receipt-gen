@@ -1,10 +1,35 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createImageStore } from '../src/main/images.js'
 import {
   MAX_IMAGE_BYTES,
+  MAX_STORED_IMAGE_BYTES,
   checkImageFile,
+  isWebp,
   sniffImageMime
 } from '../src/shared/image-rules.js'
+
+// A minimal WebP container: "RIFF" + size + "WEBP".
+function webpBytes(payload = 'vp8 ') {
+  const bytes = Buffer.alloc(16)
+  bytes.write('RIFF', 0, 'ascii')
+  bytes.writeUInt32LE(12, 4)
+  bytes.write('WEBP', 8, 'ascii')
+  bytes.write(payload, 12, 'ascii')
+  return bytes
+}
+
+function withStore(fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'amz-images-'))
+  try {
+    return fn(createImageStore(dir), dir)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
 
 test('sniffImageMime detects PNG and JPEG from their magic bytes', () => {
   assert.equal(sniffImageMime(Uint8Array.from([0x89, 0x50, 0x4e, 0x47])), 'image/png')
@@ -17,6 +42,12 @@ test('sniffImageMime rejects anything that is not a PNG or JPEG', () => {
   assert.equal(sniffImageMime(null), null)
 })
 
+test('isWebp checks the RIFF/WEBP header', () => {
+  assert.equal(isWebp(webpBytes()), true)
+  assert.equal(isWebp(Buffer.from('not an image at all')), false)
+  assert.equal(isWebp(null), false)
+})
+
 test('checkImageFile rejects oversized files and unsupported types', () => {
   assert.match(
     checkImageFile({ size: MAX_IMAGE_BYTES + 1, type: 'image/png' }),
@@ -25,4 +56,43 @@ test('checkImageFile rejects oversized files and unsupported types', () => {
   assert.match(checkImageFile({ size: 100, type: 'image/gif' }), /Only PNG or JPG/)
   assert.equal(checkImageFile({ size: 100, type: 'image/png' }), null)
   assert.equal(checkImageFile({ size: 100, type: '' }), null)
+})
+
+test('the store keeps every image as a WebP file', () => {
+  withStore((store) => {
+    const saved = store.save(webpBytes())
+
+    assert.match(saved.path, /^images\/[0-9a-f-]+\.webp$/)
+    assert.equal(saved.mime, 'image/webp')
+    assert.ok(store.read(saved.path))
+  })
+})
+
+test('the store refuses anything that is not a WebP', () => {
+  withStore((store) => {
+    assert.throws(() => store.save(Buffer.from('not an image')), /could not be read/)
+
+    const oversized = Buffer.concat([webpBytes(), Buffer.alloc(MAX_STORED_IMAGE_BYTES)])
+    assert.throws(() => store.save(oversized), /larger than 2 MB/)
+  })
+})
+
+test('the store only serves files inside the image folder', () => {
+  withStore((store) => {
+    assert.equal(store.read('images/../../secret.txt'), null)
+    assert.equal(store.read('database/orders.sqlite'), null)
+    assert.equal(store.remove('images/../../secret.txt'), false)
+  })
+})
+
+test('the sweep deletes files no order refers to', () => {
+  withStore((store) => {
+    const kept = store.save(webpBytes())
+    const orphan = store.save(webpBytes())
+
+    store.sweep([kept.path])
+
+    assert.ok(store.read(kept.path))
+    assert.equal(store.read(orphan.path), null)
+  })
 })
