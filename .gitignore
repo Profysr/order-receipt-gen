@@ -80,3 +80,4 @@ artifacts/
 # Miscellaneous
 *.orig
 *.rej
+.smoke
