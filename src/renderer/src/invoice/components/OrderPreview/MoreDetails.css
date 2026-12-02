@@ -1,0 +1,12 @@
+/* More details block: the tax collection rows.
+ *
+ * The box, the label colours and the column grid come from the shared Amazon
+ * stylesheet (invoice/order-preview.css); these rules cover what the captured
+ * page (code/more details.html) adds on top of it.
+ */
+
+/* The captured page keeps each label and its colon together, even when the
+   column gets narrow. */
+.order-preview .more-details .a-color-tertiary {
+  white-space: nowrap;
+}
