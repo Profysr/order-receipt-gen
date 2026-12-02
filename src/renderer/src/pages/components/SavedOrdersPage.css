@@ -1,0 +1,12 @@
+.saved-orders-panel {
+  background: var(--mantine-color-body);
+}
+
+.saved-orders-search {
+  max-width: 280px;
+  flex: 1;
+}
+
+.saved-orders-number {
+  font-variant-numeric: tabular-nums;
+}

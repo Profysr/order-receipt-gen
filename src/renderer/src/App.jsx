@@ -1,13 +1,8 @@
 import { useCallback, useState } from 'react'
 import AppSidebar from './layout/AppSidebar'
-import AppToolbar from './layout/AppToolbar'
 import NewOrderPage from './pages/NewOrderPage'
 import HistoryPage from './pages/HistoryPage'
-
-const viewNames = {
-  'new-order': 'New Order',
-  history: 'History'
-}
+import BulkOrdersPage from './pages/BulkOrdersPage'
 
 function App() {
   const [activeView, setActiveView] = useState('new-order')
@@ -35,13 +30,12 @@ function App() {
         onNavigate={handleNavigate}
       />
       <div className="app-main">
-        <AppToolbar viewName={viewNames[activeView]} />
         <main className="app-workspace">
-          {activeView === 'new-order' ? (
+          {activeView === 'new-order' && (
             <NewOrderPage key={orderSession} editOrder={editOrder} />
-          ) : (
-            <HistoryPage onEdit={handleEditOrder} />
           )}
+          {activeView === 'history' && <HistoryPage onEdit={handleEditOrder} />}
+          {activeView === 'bulk-orders' && <BulkOrdersPage />}
         </main>
       </div>
     </div>

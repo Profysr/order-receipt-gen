@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useForm } from '@mantine/form'
-import { Alert, Button, Flex, Loader } from '@mantine/core'
+import { Alert, Button, Flex, Loader, Modal } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle } from '@tabler/icons-react'
-import { draftToPayload, orderToDraft } from '../../../shared/order.js'
-import OrderForm from '../invoice/OrderForm.jsx'
+import OrderEditor from '../invoice/OrderEditor.jsx'
+import OrderPreview from '../invoice/OrderPreview.jsx'
+import { createEmptyDraft, draftToPayload, orderToDraft } from '../../../shared/order.js'
 
 function createId() {
   return globalThis.crypto?.randomUUID?.() ?? `row-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -18,106 +18,73 @@ function localDateParts(date = new Date()) {
   }
 }
 
-function createInitialValues(bootstrap) {
-  const now = localDateParts()
-  return {
-    orderNumber: bootstrap?.orderNumber || '',
-    trackingNumber: '',
-    orderDate: now.date,
-    buyerName: '',
-    shippingAddress: '',
-    paymentMethod: '',
-    itemsTotal: '',
-    tax: '',
-    grandTotal: '',
-    items: [{ product: '', quantity: 1, price: '', productImage: '' }]
-  }
-}
-
-function requiredValue(label) {
-  return (value) => (String(value ?? '').trim() ? null : `${label} is required`)
-}
-
-function priceValue(label) {
-  return (value) => {
-    const text = String(value ?? '').trim()
-    if (!text) return `${label} is required`
-    if (!/^\d+(\.\d{1,2})?$/.test(text)) return `${label} must be a valid amount`
-    return null
-  }
-}
-
 export function NewOrderEditor({ bootstrap, editOrder = null }) {
+  const today = localDateParts().date
   const initialValues = editOrder
-    ? { ...createInitialValues(bootstrap), ...orderToDraft(editOrder) }
-    : createInitialValues(bootstrap)
+    ? { ...createEmptyDraft({ date: today }), ...orderToDraft(editOrder) }
+    : createEmptyDraft({ orderNumber: bootstrap?.orderNumber || '', date: today })
 
   const [orderId, setOrderId] = useState(() => editOrder?.id ?? createId())
   const [saving, setSaving] = useState(false)
+  const [previewDraft, setPreviewDraft] = useState(null)
 
-  const form = useForm({
-    mode: 'controlled',
-    initialValues,
-    validate: {
-      orderNumber: requiredValue('Order number'),
-      trackingNumber: requiredValue('Tracking number'),
-      orderDate: requiredValue('Order date'),
-      buyerName: requiredValue('Buyer name'),
-      shippingAddress: requiredValue('Shipping address'),
-      paymentMethod: requiredValue('Payment method'),
-      itemsTotal: priceValue('Items total'),
-      tax: priceValue('Tax'),
-      grandTotal: priceValue('Grand total')
-    }
-  })
+  const handleSave = useCallback(
+    async (values) => {
+      let payload
+      try {
+        payload = draftToPayload(values, orderId)
+      } catch (error) {
+        notifications.show({
+          color: 'red',
+          title: 'Order not ready',
+          message: error instanceof Error ? error.message : String(error)
+        })
+        return
+      }
 
-  const handleSave = useCallback(async () => {
-    let payload
-    try {
-      payload = draftToPayload(form.values, orderId)
-    } catch (error) {
-      notifications.show({
-        color: 'red',
-        title: 'Order not ready',
-        message: error instanceof Error ? error.message : String(error)
-      })
-      return
-    }
-
-    const validation = form.validate()
-    if (validation.hasErrors) {
-      notifications.show({
-        color: 'red',
-        title: 'Check the order',
-        message: 'Complete the required fields before saving.'
-      })
-      return
-    }
-
-    setSaving(true)
-    try {
-      const result = await window.orderApi.saveOrder(payload)
-      if (result.order?.id) setOrderId(result.order.id)
-      notifications.show({
-        color: 'green',
-        title: 'Order saved',
-        message: `Saved ${result.order.orderNumber}`
-      })
-    } catch (error) {
-      notifications.show({
-        color: 'red',
-        title: 'Save failed',
-        message: error instanceof Error ? error.message : String(error)
-      })
-    } finally {
-      setSaving(false)
-    }
-  }, [form, orderId])
+      setSaving(true)
+      try {
+        const result = await window.orderApi.saveOrder(payload)
+        if (result.order?.id) setOrderId(result.order.id)
+        notifications.show({
+          color: 'green',
+          title: 'Order saved',
+          message: `Saved ${result.order.order_number}`
+        })
+      } catch (error) {
+        notifications.show({
+          color: 'red',
+          title: 'Save failed',
+          message: error instanceof Error ? error.message : String(error)
+        })
+      } finally {
+        setSaving(false)
+      }
+    },
+    [orderId]
+  )
 
   return (
-    <div className="app-content-panel">
-      <OrderForm form={form} onSave={handleSave} saving={saving} />
-    </div>
+    <>
+      <div className="app-content-panel">
+        <OrderEditor
+          initialValues={initialValues}
+          onSave={handleSave}
+          onPreview={setPreviewDraft}
+          saving={saving}
+        />
+      </div>
+
+      <Modal
+        opened={Boolean(previewDraft)}
+        onClose={() => setPreviewDraft(null)}
+        title="Order preview"
+        size="lg"
+        centered
+      >
+        <OrderPreview order={previewDraft} />
+      </Modal>
+    </>
   )
 }
 

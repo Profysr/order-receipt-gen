@@ -68,6 +68,25 @@ export function draftToPayload(draft, id) {
   }
 }
 
+/**
+ * A blank order draft for the form. `date` defaults to today in the caller.
+ */
+export function createEmptyDraft({ orderNumber = '', date = '' } = {}) {
+  return {
+    id: '',
+    orderNumber,
+    trackingNumber: '',
+    orderDate: date,
+    buyerName: '',
+    shippingAddress: '',
+    paymentMethod: '',
+    itemsTotal: '',
+    tax: '',
+    grandTotal: '',
+    items: [{ product: '', quantity: 1, price: '', productImage: '' }]
+  }
+}
+
 export function formatMoney(cents) {
   return `$${fromCents(cents)}`
 }

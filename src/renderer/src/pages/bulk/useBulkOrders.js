@@ -1,0 +1,210 @@
+import { useCallback, useState } from 'react'
+import { validateOrderImport, REQUIRED_FIELDS } from './validation.js'
+
+// .xlsx / .xlsm are read by the main process. No other format is accepted.
+function isSpreadsheet(fileName) {
+  return /\.xls[xm]?$/i.test(String(fileName ?? ''))
+}
+
+// State for the bulk import screen:
+//   file/validation: file selection, parsing, validation, per-row selection
+//   edit: the row currently being edited in the form modal
+//   preview: the rows handed to the preview modal when downloading
+export function useBulkOrders(api) {
+  const [file, setFile] = useState(null)
+  const [fileName, setFileName] = useState('')
+  const [parsed, setParsed] = useState({ headers: [], rows: [] })
+  const [validation, setValidation] = useState(null) // null | { valid, errors, rows: [...] }
+  const [selectedRowNumbers, setSelectedRowNumbers] = useState(new Set())
+  const [editingRowNumber, setEditingRowNumber] = useState(null)
+  const [previewOrders, setPreviewOrders] = useState(null)
+
+  const validRows = validation ? validation.rows.filter((r) => r.isValid) : []
+  const selectedValidRows = validRows.filter((r) => selectedRowNumbers.has(r.rowNumber))
+  const canDownload = selectedValidRows.length > 0
+
+  const downloadBlob = useCallback((blob, name) => {
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }, [])
+
+  const handleTemplateDownload = useCallback(async () => {
+    const buffer = await api.getSpreadsheetTemplate()
+    downloadBlob(
+      new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }),
+      'order-import-template.xlsx'
+    )
+  }, [api, downloadBlob])
+
+  const processFile = useCallback(
+    async (selected) => {
+      let parsedResult
+      try {
+        if (!isSpreadsheet(selected.name)) {
+          throw new Error('Only Excel files (.xlsx, .xlsm) can be imported.')
+        }
+        const buffer = await selected.arrayBuffer()
+        parsedResult = await api.parseSpreadsheet(buffer)
+      } catch (error) {
+        setParsed({ headers: [], rows: [] })
+        setValidation({
+          valid: false,
+          errors: [error instanceof Error ? error.message : String(error)],
+          warnings: [],
+          rows: [],
+          truncated: false
+        })
+        setSelectedRowNumbers(new Set())
+        return
+      }
+
+      setParsed(parsedResult)
+
+      const validationResult = validateOrderImport(parsedResult)
+      setValidation(validationResult)
+
+      if (validationResult.valid) {
+        setSelectedRowNumbers(new Set(validationResult.rows.map((r) => r.rowNumber)))
+      } else {
+        setSelectedRowNumbers(new Set())
+      }
+    },
+    [api]
+  )
+
+  const handleFileChange = useCallback(
+    (event) => {
+      const selected = event.target.files?.[0]
+      if (!selected) return
+      setFile(selected)
+      setFileName(selected.name)
+      setParsed({ headers: [], rows: [] })
+      setValidation(null)
+      setSelectedRowNumbers(new Set())
+      processFile(selected)
+    },
+    [processFile]
+  )
+
+  const handleDrop = useCallback(
+    (event) => {
+      event.preventDefault()
+      const selected = event.dataTransfer.files?.[0]
+      if (!selected) return
+      setFile(selected)
+      setFileName(selected.name)
+      processFile(selected)
+    },
+    [processFile]
+  )
+
+  const handleRemoveFile = useCallback(() => {
+    setFile(null)
+    setFileName('')
+    setParsed({ headers: [], rows: [] })
+    setValidation(null)
+    setSelectedRowNumbers(new Set())
+  }, [])
+
+  const handleToggleRow = useCallback((rowNumber) => {
+    setSelectedRowNumbers((prev) => {
+      const next = new Set(prev)
+      if (next.has(rowNumber)) next.delete(rowNumber)
+      else next.add(rowNumber)
+      return next
+    })
+  }, [])
+
+  const handleToggleAll = useCallback(() => {
+    const allValid = new Set(validRows.map((r) => r.rowNumber))
+    const currentlyAll = validRows.every((r) => selectedRowNumbers.has(r.rowNumber))
+    setSelectedRowNumbers(currentlyAll ? new Set() : allValid)
+  }, [validRows, selectedRowNumbers])
+
+  const handleEditStart = useCallback(
+    (rowNumber) => {
+      const entry = validation?.rows.find((r) => r.rowNumber === rowNumber)?.entry
+      if (!entry) return
+      setEditingRowNumber(rowNumber)
+    },
+    [validation]
+  )
+
+  const handleEditSave = useCallback(
+    (rowNumber, values) => {
+      setValidation((prev) => {
+        if (!prev) return prev
+        const row = prev.rows.find((r) => r.rowNumber === rowNumber)
+        if (!row) return prev
+
+        const updatedEntry = { ...row.entry, ...values }
+
+        // Re-validate through the importer so an edited row is held to exactly
+        // the same rules as an imported one.
+        const result = validateOrderImport({
+          headers: prev.headers ?? REQUIRED_FIELDS,
+          rows: [updatedEntry]
+        })
+        const checked = result.rows[0]
+        const errors = checked?.errors ?? []
+
+        const nextRows = prev.rows.map((r) =>
+          r.rowNumber === rowNumber
+            ? { ...r, entry: checked?.entry ?? updatedEntry, errors, isValid: errors.length === 0 }
+            : r
+        )
+        return { ...prev, rows: nextRows }
+      })
+      setEditingRowNumber(null)
+    },
+    []
+  )
+
+  const handleEditCancel = useCallback(() => {
+    setEditingRowNumber(null)
+  }, [])
+
+  // Hands the selected rows to the preview modal. The image capture itself is
+  // built in a later cycle; for now this only proves the wiring.
+  const handleDownloadSelected = useCallback(() => {
+    if (!canDownload) return
+    setPreviewOrders(selectedValidRows.map((r) => r.entry))
+  }, [canDownload, selectedValidRows])
+
+  const handlePreviewClose = useCallback(() => {
+    setPreviewOrders(null)
+  }, [])
+
+  return {
+    file,
+    fileName,
+    parsed,
+    validation,
+    validRows,
+    invalidRows: validation ? validation.rows.filter((r) => !r.isValid) : [],
+    selectedRowNumbers,
+    selectedValidRows,
+    canDownload,
+    editingRowNumber,
+    previewOrders,
+    handleTemplateDownload,
+    handleFileChange,
+    handleDrop,
+    handleRemoveFile,
+    handleToggleRow,
+    handleToggleAll,
+    handleEditStart,
+    handleEditSave,
+    handleEditCancel,
+    handleDownloadSelected,
+    handlePreviewClose
+  }
+}

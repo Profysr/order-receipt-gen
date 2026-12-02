@@ -24,7 +24,14 @@ function digitsOnly(value, maxLength) {
   return String(value ?? '').replace(/\D/g, '').slice(0, maxLength)
 }
 
-export default function OrderForm({ form, onSave, saving = false }) {
+export default function OrderForm({
+  form,
+  onSave,
+  onPreview = null,
+  saving = false,
+  submitLabel = 'Save order',
+  showHeader = true
+}) {
   const [imagePreviews, setImagePreviews] = useState({}) // item index -> base64 data URL
 
   const handleImageChange = async (index, event) => {
@@ -49,21 +56,26 @@ export default function OrderForm({ form, onSave, saving = false }) {
       noValidate
       style={{ display: 'flex', flexDirection: 'column' }}
     >
-      <Group justify="space-between" align="flex-start" gap="sm" mb="sm" wrap="nowrap">
-        <div>
-          <Title order={3}>New order</Title>
-          <Text size="xs" c="dimmed">
-            Fill the order details and save to the database.
-          </Text>
-        </div>
-        <Button
-          type="button"
-          onClick={onSave}
-          loading={saving}
-        >
-          Save order
-        </Button>
-      </Group>
+      {showHeader && (
+        <Group justify="space-between" align="flex-start" gap="sm" mb="sm" wrap="nowrap">
+          <div>
+            <Title order={3}>New order</Title>
+            <Text size="xs" c="dimmed">
+              Fill the order details and save to the database.
+            </Text>
+          </div>
+          <Group gap="xs">
+            {onPreview && (
+              <Button type="button" variant="default" onClick={onPreview}>
+                Preview
+              </Button>
+            )}
+            <Button type="button" onClick={onSave} loading={saving}>
+              {submitLabel}
+            </Button>
+          </Group>
+        </Group>
+      )}
 
       <Stack gap="sm">
           <section>
@@ -120,7 +132,6 @@ export default function OrderForm({ form, onSave, saving = false }) {
                 label="Buyer name"
                 placeholder="Danielle"
                 required
-                style={{ flex: '1 1 260px' }}
                 key={form.key('buyerName')}
                 {...form.getInputProps('buyerName')}
               />
@@ -128,7 +139,6 @@ export default function OrderForm({ form, onSave, saving = false }) {
                 label="Shipping address"
                 placeholder="123 Main St, Anytown, ST 12345"
                 required
-                style={{ flex: '1 1 100%' }}
                 key={form.key('shippingAddress')}
                 {...form.getInputProps('shippingAddress')}
               />

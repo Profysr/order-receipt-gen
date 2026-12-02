@@ -46,8 +46,27 @@ test('orders round-trip through list', () => {
   withStore((db) => {
     db.saveOrder({ orderNumber: 'ORD-0001' }, [])
     db.saveOrder({ orderNumber: 'ORD-0002' }, [])
-    const rows = db.listOrders({ page: 1, pageSize: 10 })
-    assert.equal(rows.length, 2)
+    const result = db.listOrders({ page: 1, pageSize: 10 })
+    assert.equal(result.rows.length, 2)
+    assert.equal(result.total, 2)
+  })
+})
+
+test('list filters by order, tracking or buyer and paginates', () => {
+  withStore((db) => {
+    db.saveOrder(
+      { orderNumber: '113-6013387-7461851', trackingNumber: '1Z111', buyerName: 'Danielle' },
+      []
+    )
+    db.saveOrder({ orderNumber: 'ORD-0002', trackingNumber: '1Z222', buyerName: 'Marco' }, [])
+
+    assert.equal(db.listOrders({ search: 'danielle' }).total, 1)
+    assert.equal(db.listOrders({ search: '1Z222' }).total, 1)
+    assert.equal(db.listOrders({ search: 'ORD' }).total, 1)
+
+    const page = db.listOrders({ page: 2, pageSize: 1 })
+    assert.equal(page.rows.length, 1)
+    assert.equal(page.total, 2)
   })
 })
 
