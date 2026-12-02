@@ -3,6 +3,7 @@ import { useForm } from '@mantine/form'
 import { Alert, Button, Flex, Loader, ScrollArea } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle } from '@tabler/icons-react'
+import { draftToPayload, orderToDraft } from '../../../shared/order.js'
 import OrderForm from '../invoice/OrderForm.jsx'
 
 function createId() {
@@ -48,7 +49,7 @@ function priceValue(label) {
 
 export function NewOrderEditor({ bootstrap, editOrder = null }) {
   const initialValues = editOrder
-    ? { ...createInitialValues(bootstrap), ...editOrder, items: editOrder.items || [] }
+    ? { ...createInitialValues(bootstrap), ...orderToDraft(editOrder) }
     : createInitialValues(bootstrap)
 
   const [orderId, setOrderId] = useState(() => editOrder?.id ?? createId())
@@ -71,38 +72,25 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
   })
 
   const handleSave = useCallback(async () => {
-    const payload = {
-      order: {
-        id: orderId,
-        orderNumber: form.values.orderNumber,
-        trackingNumber: form.values.trackingNumber,
-        orderDate: form.values.orderDate,
-        buyerName: form.values.buyerName,
-        shippingAddress: form.values.shippingAddress,
-        paymentMethod: form.values.paymentMethod,
-        itemsTotal: Number(form.values.itemsTotal) || 0,
-        tax: Number(form.values.tax) || 0,
-        grandTotal: Number(form.values.grandTotal) || 0
-      },
-      items: form.values.items.map((item) => ({
-        product: item.product || '',
-        quantity: Number(item.quantity) || 0,
-        price: Number(item.price) || 0,
-        productImage: item.productImage || ''
-      }))
+    let payload
+    try {
+      payload = draftToPayload(form.values, orderId)
+    } catch (error) {
+      notifications.show({
+        color: 'red',
+        title: 'Order not ready',
+        message: error instanceof Error ? error.message : String(error)
+      })
+      return
     }
 
-    // Validate required fields before saving
-    if (!payload.order.orderNumber.trim()) {
-      notifications.show({ color: 'red', title: 'Order number is required' })
-      return
-    }
-    if (!payload.order.trackingNumber.trim()) {
-      notifications.show({ color: 'red', title: 'Tracking number is required' })
-      return
-    }
-    if (!payload.order.buyerName.trim()) {
-      notifications.show({ color: 'red', title: 'Buyer name is required' })
+    const validation = form.validate()
+    if (validation.hasErrors) {
+      notifications.show({
+        color: 'red',
+        title: 'Check the order',
+        message: 'Complete the required fields before saving.'
+      })
       return
     }
 

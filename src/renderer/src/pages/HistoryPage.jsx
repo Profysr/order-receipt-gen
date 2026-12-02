@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Table, Text, Alert, Pagination, Group } from '@mantine/core'
 import { IconEdit, IconTrash } from '@tabler/icons-react'
+import { formatMoney } from '../../../shared/order.js'
+
+const PAGE_SIZE = 15
 
 export default function HistoryPage({ onEdit }) {
   const [orders, setOrders] = useState([])
+  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -11,8 +15,12 @@ export default function HistoryPage({ onEdit }) {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const rows = await window.orderApi.listOrders({ page, pageSize: 15 })
+      const [rows, count] = await Promise.all([
+        window.orderApi.listOrders({ page, pageSize: PAGE_SIZE }),
+        window.orderApi.countOrders()
+      ])
       setOrders(rows)
+      setTotal(count)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -41,8 +49,8 @@ export default function HistoryPage({ onEdit }) {
   return (
     <div style={{ padding: 24 }}>
       <Group justify="space-between" align="center" mb="md">
-        <Text>Order history</Text>
-        <Button onClick={load} size="xs" leftSection={<IconEdit size={14} />}>
+        <Text>Order history ({total})</Text>
+        <Button onClick={load} size="xs" variant="default">
           Refresh
         </Button>
       </Group>
@@ -58,6 +66,7 @@ export default function HistoryPage({ onEdit }) {
               <th>Order #</th>
               <th>Tracking #</th>
               <th>Buyer</th>
+              <th>Items</th>
               <th>Grand total</th>
               <th>Created</th>
               <th style={{ textAlign: 'center' }}>Actions</th>
@@ -66,16 +75,30 @@ export default function HistoryPage({ onEdit }) {
           <tbody>
             {orders.map((order) => (
               <tr key={order.id}>
-                <td>{order.orderNumber}</td>
-                <td>{order.trackingNumber}</td>
-                <td>{order.buyerName}</td>
-                <td>${(order.grandTotal / 100).toFixed(2)}</td>
+                <td>{order.order_number}</td>
+                <td>{order.tracking_number}</td>
+                <td>{order.buyer_name}</td>
+                <td>{order.items.length}</td>
+                <td>{formatMoney(order.grand_total)}</td>
                 <td>{new Date(order.created_at).toLocaleString()}</td>
                 <td style={{ textAlign: 'center' }}>
-                  <Button size="xs" variant="default" onClick={() => onEdit(order)} leftSection={<IconEdit size={12} />} compact>
+                  <Button
+                    size="xs"
+                    variant="default"
+                    onClick={() => onEdit(order)}
+                    leftSection={<IconEdit size={12} />}
+                    compact
+                  >
                     Edit
                   </Button>{' '}
-                  <Button size="xs" variant="default" color="red" onClick={() => handleDelete(order.id)} leftSection={<IconTrash size={12} />} compact>
+                  <Button
+                    size="xs"
+                    variant="default"
+                    color="red"
+                    onClick={() => handleDelete(order.id)}
+                    leftSection={<IconTrash size={12} />}
+                    compact
+                  >
                     Delete
                   </Button>
                 </td>
@@ -87,7 +110,7 @@ export default function HistoryPage({ onEdit }) {
 
       <Pagination
         mt="xl"
-        total={50}
+        total={Math.max(1, Math.ceil(total / PAGE_SIZE))}
         page={page}
         onPageChange={setPage}
         visiblePages={5}

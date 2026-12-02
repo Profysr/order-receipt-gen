@@ -77,8 +77,15 @@ export function createDatabaseStore(dbPath) {
   const now = () => new Date().toISOString()
 
   function nextOrderNumber() {
+    // Only app-generated ORD-#### numbers participate in the counter; user-entered
+    // order numbers (e.g. Amazon's "113-6013387-7461851") must not reset it.
     const row = db
-      .prepare('SELECT order_number FROM orders ORDER BY id DESC LIMIT 1')
+      .prepare(
+        `SELECT order_number FROM orders
+         WHERE order_number LIKE 'ORD-%'
+         ORDER BY CAST(SUBSTR(order_number, 5) AS INTEGER) DESC
+         LIMIT 1`
+      )
       .get()
     if (!row) return 'ORD-0001'
     const match = String(row.order_number).match(/ORD-(\d+)/)
@@ -100,7 +107,7 @@ export function createDatabaseStore(dbPath) {
          VALUES (@id, @orderNumber, @trackingNumber, @orderDate, @buyerName, @shippingAddress, @paymentMethod, @itemsTotal, @tax, @grandTotal, @created, @updated)
          ON CONFLICT(id) DO UPDATE SET
            order_number=excluded.order_number, tracking_number=excluded.tracking_number,
-           order_date=excluded.order_date, buyer_name=excluded.buyerName,
+           order_date=excluded.order_date, buyer_name=excluded.buyer_name,
            shipping_address=excluded.shipping_address, payment_method=excluded.payment_method,
            items_total=excluded.items_total, tax=excluded.tax, grand_total=excluded.grand_total,
            updated_at=excluded.updated_at`
@@ -162,6 +169,10 @@ export function createDatabaseStore(dbPath) {
           .all(row.id)
         return { ...row, items }
       })
+    },
+
+    countOrders() {
+      return db.prepare('SELECT COUNT(*) AS count FROM orders').get().count
     },
 
     deleteOrder(id) {

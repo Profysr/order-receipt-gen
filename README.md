@@ -17,9 +17,31 @@ Run from `C:\Users\mprof\OneDrive\Desktop\amz/app`:
 ```powershell
 npm install
 npm run dev
+npm test       # 11 unit tests (database layer + form/DB mapping)
 npm run build
 npm run dist   # NSIS + portable under release/
 ```
+
+### End-to-end smoke test
+
+Exercises the real main → preload → renderer → SQLite path (bootstrap, save, list,
+count, get, delete) and prints `SMOKE_TEST_OK`:
+
+```powershell
+$env:AMZ_APP_SMOKE_TEST='1'; npx electron .
+```
+
+## Data model
+
+Money is stored as integer **minor units (cents)** so amounts never drift, matching
+the Invoice Generator app. `src/shared/order.js` owns the mapping in both directions:
+
+- `draftToPayload(draft, id)` — form values → save payload (dollars → cents)
+- `orderToDraft(row)` — SQLite row → editable form values (cents → dollars)
+
+`orders` table: order_number, tracking_number, order_date, buyer_name,
+shipping_address, payment_method, items_total, tax, grand_total, timestamps.
+`order_items` table: product, quantity, price, product_image (base64 data URL).
 
 ## Current scope (this cycle)
 
