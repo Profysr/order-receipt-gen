@@ -16,7 +16,7 @@ import {
   Tooltip
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconAlertCircle, IconEye, IconPencil, IconRefresh, IconSearch /*, IconTrash */ } from '@tabler/icons-react'
+import { IconAlertCircle, IconDownload, IconEye, IconPencil, IconRefresh, IconSearch /*, IconTrash */ } from '@tabler/icons-react'
 import { formatMoney, orderToDraft } from '../../../../shared/order.js'
 import OrderPreview from '../../invoice/OrderPreview.jsx'
 import './SavedOrdersPage.css'
@@ -101,6 +101,15 @@ function SavedOrdersPage({ onEdit }) {
   const handleEdit = guard(async (row) => {
     onEdit(row)
   })
+
+  // TODO: wire this to the PNG/JPEG export once the export endpoint lands.
+  const handleDownload = (order) => {
+    notifications.show({
+      color: 'blue',
+      title: 'Download not ready',
+      message: `Image export for ${order.order_id} is not wired up yet.`
+    })
+  }
 
   // Delete disabled — commented out so it can be reverted.
   /*  const handleDelete = guard(async (row) => {
@@ -253,6 +262,18 @@ function SavedOrdersPage({ onEdit }) {
                           <IconPencil size={16} stroke={1.5} />
                         </ActionIcon>
                       </Tooltip>
+                      <Tooltip label="Download" withArrow>
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          size="sm"
+                          aria-label={`Download ${order.order_id}`}
+                          disabled={working}
+                          onClick={() => handleDownload(order)}
+                        >
+                          <IconDownload size={16} stroke={1.5} />
+                        </ActionIcon>
+                      </Tooltip>
                       {/* Delete disabled — commented out so it can be reverted.
                         <Tooltip label="Delete" withArrow>
                           <ActionIcon
@@ -300,7 +321,6 @@ function SavedOrdersPage({ onEdit }) {
         size="90vw"
         yOffset="2dvh"
         xOffset="5vw"
-        padding={0}
       >
         {viewing && <OrderPreview order={orderToDraft(viewing)} />}
       </Modal>
