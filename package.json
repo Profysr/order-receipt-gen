@@ -1,12 +1,12 @@
 {
-  "name": "amazon-order-preview",
+  "name": "arp",
   "version": "1.0.0",
   "description": "Amazon order preview generator with PNG/JPEG download",
   "main": "./out/main/index.js",
   "type": "module",
   "build": {
     "appId": "com.amazonpreview.desktop",
-    "productName": "Amazon Order Preview",
+    "productName": "Amz Order Preview",
     "directories": {
       "output": "release",
       "buildResources": "resources"

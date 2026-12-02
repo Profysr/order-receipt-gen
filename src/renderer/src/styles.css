@@ -71,3 +71,137 @@ body {
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
 }
+
+/* ---- Amazon-inspired order-preview typography & layout ---- */
+.order-preview {
+  font-family: "Amazon Ember", Arial, sans-serif;
+  color: #0f1111;
+  line-height: 1.3;
+}
+.order-preview .a-container {
+  max-width: 980px;
+  margin: 0 auto;
+}
+.order-preview .a-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: -1%;
+}
+.order-preview .a-row::after {
+  display: table;
+  content: "";
+  clear: both;
+}
+.order-preview .a-column {
+  box-sizing: border-box;
+  padding-right: 1%;
+  min-height: 1px;
+}
+.order-preview .a-span12 { width: 100%; }
+.order-preview .a-span10 { width: 83.333%; }
+.order-preview .a-span7 { width: 58.333%; }
+.order-preview .a-span5 { width: 41.667%; }
+.order-preview .a-span6 { width: 50%; }
+.order-preview .a-span4 { width: 33.333%; }
+.order-preview .a-span2 { width: 16.667%; }
+
+.order-preview .a-size-extra-large { font-size: 28px; line-height: 36px; }
+.order-preview .a-size-medium { font-size: 18px; line-height: 24px; }
+.order-preview .a-size-base { font-size: 14px; line-height: 20px; }
+.order-preview .a-size-small { font-size: 12px; line-height: 16px; }
+.order-preview .a-size-micro { font-size: 10px; line-height: 16px; }
+
+.order-preview .a-text-bold { font-weight: 700; }
+.order-preview .a-text-normal { font-weight: 400; }
+.order-preview .a-text-right { text-align: right; }
+.order-preview .a-text-left { text-align: left; }
+
+.order-preview .a-color-base { color: #0f1111; }
+.order-preview .a-color-tertiary { color: #565959; }
+.order-preview .a-color-secondary { color: #565959; }
+.order-preview .a-color-price { color: #c10015; }
+.order-preview .a-color-state { color: #c45500; }
+
+.order-preview .a-spacing-none { margin-bottom: 0; }
+.order-preview .a-spacing-micro { margin-bottom: 4px; }
+.order-preview .a-spacing-mini { margin-bottom: 4px; }
+.order-preview .a-spacing-small { margin-bottom: 8px; }
+.order-preview .a-spacing-base { margin-bottom: 12px; }
+.order-preview .a-spacing-medium { margin-bottom: 16px; }
+.order-preview .a-spacing-large { margin-bottom: 24px; }
+.order-preview .a-spacing-extra-large { margin-bottom: 32px; }
+.order-preview .a-spacing-top-medium { margin-top: 16px; }
+.order-preview .a-spacing-top-extra-large { margin-top: 32px; }
+.order-preview .a-spacing-top-small { margin-top: 8px; }
+
+.order-preview .a-box {
+  border: 1px solid #d5d9d9;
+  border-radius: 4px;
+  background: #fff;
+}
+.order-preview .a-box-inner {
+  padding: 12px;
+}
+.order-preview .a-box.a-color-offset-background {
+  background: #f0f2f2 !important;
+}
+
+.order-preview table.a-normal {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+}
+.order-preview table.a-normal td,
+.order-preview table.a-normal th {
+  padding: 7px 14px 6px;
+  border-top: 1px solid #d5d9d9;
+  vertical-align: top;
+}
+.order-preview table.a-normal tr:first-child td,
+.order-preview table.a-normal tr:first-child th {
+  padding-top: 0;
+}
+.order-preview table.a-normal th {
+  text-align: left;
+  font-weight: 700;
+  color: #0f1111;
+}
+.order-preview .a-divider {
+  border: none;
+  border-top: 1px solid #d5d9d9;
+  margin: 14px 0;
+  height: 0;
+}
+
+/* Amazon order-details specific boxes */
+.order-preview .order-details-bordered-box-sale-proceeds {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-width: 0 0 1px 0;
+  padding: 16px;
+}
+.order-preview .order-details-bordered-box-notes-feedback {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-width: 1px 0 1px 0;
+  padding: 16px;
+}
+.order-preview .order-details-right-column {
+  background: #f3f3f3;
+  border: 1px solid #ddd;
+  border-width: 0 1px 0 1px;
+  padding: 16px;
+}
+.order-preview .no-top-padding {
+  padding-top: 0;
+}
+
+.order-preview .item-image {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #f3f3f3;
+}
