@@ -253,8 +253,8 @@ export default function BulkOrdersPage() {
           <OrderEditor
             key={editingRowNumber}
             initialValues={editInitialValues}
-            onSave={handleEditModalSave}
-            submitLabel="Save"
+            onAction={handleEditModalSave}
+            action="save"
           />
         )}
       </Modal>
@@ -264,8 +264,10 @@ export default function BulkOrdersPage() {
         opened={Boolean(previewOrders)}
         onClose={handlePreviewClose}
         title="Order preview"
-        size="lg"
-        centered
+        size="90vw"
+        yOffset="2dvh"
+        xOffset="5vw"
+        padding={0}
       >
         <Stack gap="md">
           {previewOrders?.map((order, index) => (

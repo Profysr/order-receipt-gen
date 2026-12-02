@@ -1,14 +1,16 @@
 /**
- * OrderPreview — Amazon-style order details rendered in a modal.
+ * OrderPreview — Amazon-style order details page preview.
  *
- * Replicates the Amazon order-details page (see Screenshot_2-12-2026 and
- * txt.html in the amz/ root): header with Order summary + Ship to boxes,
- * More details, Order contents table, Package section.
+ * Mirrors the gray structure in gray-structure.html (amz/ root): global
+ * header, icon toolbar, secondary navigation, the order page (title + actions,
+ * order summary, ship to, more details, order contents, package section) and
+ * the page footer.
  *
  * Receives a form draft (camelCase, from orderToDraft). Money values arrive
  * as "$X.XX" strings (fromCents). Product images arrive as base64 data URLs.
+ * Static preview only: no Amazon interactivity.
  */
-import { computeTotals, formatMoney, itemSubtotal } from '../../../shared/order.js'
+import { DEFAULT_SENDER_NAME, computeTotals, formatMoney, itemSubtotal } from '../../../shared/order.js'
 
 // Dates are stored as yyyy-mm-dd; parse them without a timezone shift.
 function formatDate(value) {
@@ -25,189 +27,356 @@ function formatDate(value) {
   })
 }
 
+function firstWord(value) {
+  return String(value ?? '').trim().split(/\s+/)[0] || '—'
+}
+
+function ProductImage({ item }) {
+  if (!item?.productImage) return <div className="product-image" />
+  return <img className="product-image" src={item.productImage} alt={item.productName || 'Product'} />
+}
+
+function Proceeds({ item, totals }) {
+  const subtotal = itemSubtotal(item)
+  return (
+    <>
+      <div className="proceeds">
+        <span>Item subtotal:</span>
+        <strong>{formatMoney(subtotal)}</strong>
+      </div>
+      <div className="proceeds">
+        <span>Tax:</span>
+        <strong>{formatMoney(totals.tax)}</strong>
+      </div>
+      <div className="proceeds">
+        <span>Refund:</span>
+        <strong>-{formatMoney(subtotal + totals.tax)}</strong>
+      </div>
+    </>
+  )
+}
+
 export default function OrderPreview({ order = null }) {
   if (!order) {
     return (
-      <div className="order-preview" style={{ padding: 24, textAlign: 'center' }}>
-        <div className="a-size-medium a-text-bold">No order selected</div>
+      <div className="order-preview">
+        <div className="page">
+          <div className="panel" style={{ textAlign: 'center' }}>
+            <strong>No order selected</strong>
+          </div>
+        </div>
       </div>
     )
   }
 
   const items = order.items || []
   const totals = computeTotals(order)
+  const senderName = order.senderName || DEFAULT_SENDER_NAME
+  const customerName = order.customerName || '—'
+  const carrier = String(order.shippingService || '').trim().split(/\s+/)[0] || 'USPS'
+  const region = [order.destState, order.destZip].filter(Boolean).join(' ')
 
   return (
-    <div className="order-preview" style={{ maxWidth: 980, margin: '0 auto', padding: 16 }}>
-      {/* Header row: Order summary (left) | Ship to (right) */}
-      <div className="a-row a-spacing-medium no-top-padding">
-        <div className="a-column a-span7">
-          <div className="a-box">
-            <div className="a-box-inner">
-              <div className="a-row a-spacing-mini">
-                <div className="a-column a-span12">
-                  <span className="a-size-medium a-text-bold">Order summary</span>
-                </div>
-              </div>
-              <table className="a-normal a-spacing-none">
-                <tbody>
-                  <tr>
-                    <td style={{ width: '120px' }}><span className="a-color-tertiary a-size-small">Ship by</span></td>
-                    <td className="a-size-base">{formatDate(order.shippingDate)}</td>
-                  </tr>
-                  <tr>
-                    <td><span className="a-color-tertiary a-size-small">Deliver by</span></td>
-                    <td className="a-size-base">{formatDate(order.expectedDelivery)}</td>
-                  </tr>
-                  <tr>
-                    <td><span className="a-color-tertiary a-size-small">Purchase date</span></td>
-                    <td className="a-size-base">{formatDate(order.purchaseDate)}</td>
-                  </tr>
-                  <tr>
-                    <td><span className="a-color-tertiary a-size-small">Shipping service</span></td>
-                    <td className="a-size-base">{order.shippingService || '—'}</td>
-                  </tr>
-                  <tr>
-                    <td><span className="a-color-tertiary a-size-small">Fulfillment</span></td>
-                    <td className="a-size-base">Seller</td>
-                  </tr>
-                  <tr>
-                    <td><span className="a-color-tertiary a-size-small">Sales channel</span></td>
-                    <td className="a-size-base">Amazon.com</td>
-                  </tr>
-                </tbody>
-              </table>
+    <div className="order-preview">
+      {/* 1. Global header */}
+      <header className="top-header">
+        <span>☰</span>
+        <div className="amazon-logo">amazon</div>
+        <span>▣ {senderName}</span>
+        <span>| United States ▼</span>
+        <div className="header-divider" />
+        <span className="health-badge">Healthy</span>
+      </header>
+
+      {/* 2. Icon toolbar */}
+      <nav className="icon-toolbar">
+        <div className="icon-placeholder" />
+        <div className="header-divider" />
+        <div className="icon-placeholder" />
+        <div className="header-divider" />
+        <div className="icon-placeholder" />
+        <div className="header-divider" />
+        <div className="icon-placeholder" />
+        <div className="header-divider" />
+        <div className="icon-placeholder" />
+        <div className="header-divider" />
+        <div className="icon-placeholder" />
+      </nav>
+
+      {/* 3. Secondary navigation */}
+      <nav className="secondary-nav">
+        <span>▮</span>
+        <span>Manage products</span>
+        <span>Manage orders</span>
+        <span>Manage transactions</span>
+        <span>Manage account health</span>
+        <span>Feedback manager</span>
+        <span>Manage A-Z claims</span>
+        <span>Manage claims</span>
+        <span>Performance notifications</span>
+      </nav>
+
+      <div className="nav-spacer" />
+
+      <main className="page">
+        {/* 4. Order heading */}
+        <section className="order-heading">
+          <div className="order-title-group">
+            <h1 className="order-title">Order details</h1>
+            <div className="order-meta">Order ID: # {order.orderId || '—'}</div>
+            <span>|</span>
+            <div className="order-meta">
+              Your Seller Order ID: # <span>Edit</span>
             </div>
           </div>
+
+          <div className="order-actions">
+            <span className="button">Print packing slip</span>
+            <span className="button">Refund Order</span>
+            <span className="button">Request a review</span>
+          </div>
+        </section>
+
+        <div className="back-button">
+          <span className="button dark">Go back to order list</span>
         </div>
 
-        <div className="a-column a-span5 a-span-last">
-          <div className="a-box">
-            <div className="a-box-inner">
-              <div className="a-row a-spacing-mini">
-                <div className="a-column a-span12">
-                  <span className="a-size-medium a-text-bold">Ship to</span>
-                </div>
+        {/* 5. Order summary and shipping address */}
+        <section className="summary-grid">
+          <div className="panel">
+            <h2 className="panel-title">Order summary</h2>
+
+            <div className="summary-details">
+              <div className="detail-row">
+                <span className="detail-label">Ship by:</span>
+                <span className="detail-value">{formatDate(order.shippingDate)}</span>
               </div>
-              <table className="a-normal a-spacing-none">
-                <tbody>
-                  <tr>
-                    <td className="a-size-base a-text-bold">{order.customerName || '—'}</td>
-                  </tr>
-                  <tr>
-                    <td className="a-size-base">
-                      <div className="a-size-base">{order.destStreet || '—'}</div>
-                      <div className="a-size-base">
-                        {[order.destState, order.destZip].filter(Boolean).join(' ') || '—'}
-                      </div>
-                    </td>
-                  </tr>
-                  <tr>
+
+              <div className="detail-row">
+                <span className="detail-label">Shipping service:</span>
+                <span className="detail-value">{order.shippingService || '—'}</span>
+              </div>
+
+              <div className="detail-row">
+                <span className="detail-label">Deliver by:</span>
+                <span className="detail-value">{formatDate(order.expectedDelivery)}</span>
+              </div>
+
+              <div className="detail-row">
+                <span className="detail-label">Fulfillment:</span>
+                <span className="detail-value">Seller</span>
+              </div>
+
+              <div className="detail-row">
+                <span className="detail-label">Purchase date:</span>
+                <span className="detail-value">{formatDate(order.purchaseDate)}</span>
+              </div>
+
+              <div className="detail-row">
+                <span className="detail-label">Sales channel:</span>
+                <span className="detail-value">Amazon.com</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="panel">
+            <h2 className="panel-title">Ship to</h2>
+
+            <div className="ship-to-content">
+              <div className="ship-address">
+                <strong>{customerName}</strong>
+                <br />
+                {order.destStreet || '—'}
+                {region ? `, ${region}` : ''}
+                <br />
+                <br />
+                <span className="detail-label">Address Type:</span> <strong>Residential</strong>
+              </div>
+
+              <div>
+                <span className="detail-label">Contact Buyer:</span> <strong>{firstWord(customerName)}</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 6. More details */}
+        <section className="panel more-details">
+          <h2 className="panel-title">More details</h2>
+
+          <div className="more-details-content">
+            <div className="detail-row">
+              <span className="detail-label">Tax Collection Model:</span>
+              <strong>MarketplaceFacilitator</strong>
+            </div>
+
+            <div className="detail-row">
+              <span className="detail-label">Tax Collection Responsible Party:</span>
+              <strong>Amazon Services LLC</strong>
+            </div>
+          </div>
+        </section>
+
+        {/* 7. Order contents */}
+        <section>
+          <h2 className="section-heading">Order contents</h2>
+
+          <div className="table-wrapper">
+            <table className="product-table">
+              <colgroup>
+                <col style={{ width: '65px' }} />
+                <col style={{ width: '80px' }} />
+                <col style={{ width: '25%' }} />
+                <col style={{ width: '22%' }} />
+                <col style={{ width: '85px' }} />
+                <col style={{ width: '90px' }} />
+                <col style={{ width: '22%' }} />
+              </colgroup>
+
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Image</th>
+                  <th>Product name</th>
+                  <th>More information</th>
+                  <th>Quantity</th>
+                  <th>Unit price</th>
+                  <th>Proceeds</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {items.map((item, index) => (
+                  <tr key={item.id ?? index}>
+                    {/* The form captures no status; Amazon shows the shipped state here. */}
                     <td>
-                      <span className="a-color-tertiary a-size-small">Contact Buyer:</span>{' '}
-                      <span className="a-size-base a-color-link">{order.customerName || '—'}</span>
+                      <span className="status-placeholder">Shipped</span>
+                    </td>
+
+                    <td>
+                      <ProductImage item={item} />
+                    </td>
+
+                    <td>
+                      <div className="product-name">{item.productName || '—'}</div>
+                      <div className="product-meta">
+                        ASIN: <strong>{item.asin || '—'}</strong>
+                        <br />
+                        SKU: <strong>{item.sku || '—'}</strong>
+                      </div>
+                      <span className="button">Transparency</span>
+                    </td>
+
+                    <td>
+                      Condition: New
+                      <br />
+                      Order Item ID:
+                      <br />
+                      {item.orderItemId || '—'}
+                    </td>
+
+                    <td>{item.quantity || 0}</td>
+
+                    <td>{item.unitPrice ? `$${item.unitPrice}` : '—'}</td>
+
+                    <td>
+                      <Proceeds item={item} totals={totals} />
                     </td>
                   </tr>
-                  <tr>
-                    <td><span className="a-color-tertiary a-size-small">Address Type:</span> <span className="a-size-base">Residential</span></td>
-                  </tr>
-                </tbody>
-              </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* 8. Package section */}
+        <section className="package-section">
+          <h2 className="package-title">Package 1</h2>
+
+          <div className="package-card">
+            {/* Package toolbar */}
+            <div className="package-toolbar">
+              <strong>Action on package 1</strong>
+              <span className="button">Edit shipment</span>
+              <span className="button">Print packing slip</span>
+            </div>
+
+            {/* Package shipping details */}
+            <div className="package-info">
+              <div className="package-info-column">
+                <div className="package-info-label">Ship date</div>
+                <div className="package-info-value">{formatDate(order.shippingDate)}</div>
+
+                <div className="package-info-label">Carrier</div>
+                <div className="package-info-value">{carrier}</div>
+
+                <div className="package-info-label">Shipping service</div>
+                <div className="package-info-value">{order.shippingService || '—'}</div>
+              </div>
+
+              <div className="package-info-column">
+                <div className="package-info-label">Tracking ID</div>
+                <div className="package-info-value">{order.trackingId || '—'}</div>
+
+                <div className="package-info-label">Ship from</div>
+                <div className="package-info-value">
+                  {senderName}
+                  {order.senderZip ? `, ${order.senderZip}` : ''}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* More details */}
-      <div className="a-row a-spacing-medium">
-        <div className="a-column a-span12">
-          <div className="a-box">
-            <div className="a-box-inner">
-              <div className="a-row a-spacing-mini">
-                <div className="a-column a-span12">
-                  <span className="a-size-medium a-text-bold">More details</span>
-                </div>
-              </div>
-              <div className="a-row a-spacing-base">
-                <div className="a-column a-span6">
-                  <div className="a-row">
-                    <span className="a-color-tertiary a-size-small">Tax Collection Model</span>:{' '}
-                    <span className="a-size-base">MarketplaceFacilitator</span>
-                  </div>
-                </div>
-                <div className="a-column a-span6 a-span-last">
-                  <div className="a-row">
-                    <span className="a-color-tertiary a-size-small">Tax Collection Responsible Party</span>:{' '}
-                    <span className="a-size-base">Amazon Services LLC</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+          {/* 9. Package product details */}
+          <div className="package-products">
+            <div className="table-wrapper">
+              <table className="product-table">
+                <colgroup>
+                  <col style={{ width: '120px' }} />
+                  <col style={{ width: '36%' }} />
+                  <col style={{ width: '22%' }} />
+                  <col style={{ width: '80px' }} />
+                  <col style={{ width: '22%' }} />
+                </colgroup>
 
-      {/* Order contents */}
-      <div className="a-row a-spacing-medium">
-        <div className="a-column a-span12">
-          <div className="a-box">
-            <div className="a-box-inner">
-              <div className="a-row a-spacing-mini">
-                <div className="a-column a-span12">
-                  <span className="a-size-medium a-text-bold">Order contents</span>
-                </div>
-              </div>
-              <table className="a-normal a-spacing-base">
                 <thead>
                   <tr>
-                    <th className="a-span2" style={{ width: '60px' }}>Image</th>
-                    <th className="a-span5">Product name</th>
-                    <th className="a-span5">More information</th>
-                    <th className="a-span2 a-text-right" style={{ width: '80px' }}>Quantity</th>
-                    <th className="a-span2 a-text-right" style={{ width: '100px' }}>Unit price</th>
-                    <th className="a-span3 a-text-right" style={{ width: '160px' }}>Proceeds</th>
+                    <th>Image</th>
+                    <th>Product name</th>
+                    <th>More information</th>
+                    <th>Quantity</th>
+                    <th>Proceeds</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {items.map((item, index) => (
                     <tr key={item.id ?? index}>
-                      <td className="a-span2">
-                        {item.productImage ? (
-                          <img
-                            src={item.productImage}
-                            alt={item.productName || 'Product'}
-                            className="item-image"
-                          />
-                        ) : (
-                          <div className="item-image" />
-                        )}
+                      <td>
+                        <ProductImage item={item} />
                       </td>
-                      <td className="a-span5">
-                        <div className="a-size-base a-text-bold">{item.productName || '—'}</div>
+
+                      <td>
+                        <div className="product-name">{item.productName || '—'}</div>
+                        <div className="product-meta">
+                          ASIN: <strong>{item.asin || '—'}</strong>
+                          <br />
+                          SKU: <strong>{item.sku || '—'}</strong>
+                        </div>
                       </td>
-                      <td className="a-span5">
-                        <div className="a-size-small a-color-tertiary">Condition: New</div>
-                        {item.orderItemId && (
-                          <div className="a-size-small a-color-tertiary">Order Item ID: {item.orderItemId}</div>
-                        )}
-                        {item.asin && (
-                          <div className="a-size-small a-color-tertiary">ASIN: {item.asin}</div>
-                        )}
-                        {item.sku && (
-                          <div className="a-size-small a-color-tertiary">SKU: {item.sku}</div>
-                        )}
-                        <span className="a-size-small" style={{ color: '#0066c0', marginTop: 4, display: 'inline-block' }}>▾ transparency</span>
+
+                      <td>
+                        Condition: New
+                        <br />
+                        Order Item ID:
+                        <br />
+                        {item.orderItemId || '—'}
                       </td>
-                      <td className="a-span2 a-text-right">
-                        <div className="a-size-base">{item.quantity || 0}</div>
-                      </td>
-                      <td className="a-span2 a-text-right">
-                        <div className="a-size-base">{item.unitPrice ? `$${item.unitPrice}` : '—'}</div>
-                      </td>
-                      <td className="a-span3 a-text-right">
-                        <div className="a-size-base a-text-bold">Item subtotal: {formatMoney(itemSubtotal(item))}</div>
-                        <div className="a-size-small a-color-tertiary">Tax: {formatMoney(totals.tax)}</div>
-                        <div className="a-size-small a-color-state">Refund: -{formatMoney(itemSubtotal(item) + totals.tax)}</div>
+
+                      <td>{item.quantity || 0}</td>
+
+                      <td>
+                        <Proceeds item={item} totals={totals} />
                       </td>
                     </tr>
                   ))}
@@ -215,87 +384,14 @@ export default function OrderPreview({ order = null }) {
               </table>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
 
-      {/* Package section */}
-      <div className="a-row a-spacing-medium">
-        <div className="a-column a-span12">
-          <div className="a-box">
-            <div className="a-box-inner">
-              <div className="a-row a-spacing-mini">
-                <div className="a-column a-span8">
-                  <span className="a-size-medium a-text-bold">Package 1</span>
-                </div>
-                <div className="a-column a-span4 a-text-right">
-                  <button className="a-button a-button-normal a-spacing-top-mini" style={{ marginRight: 8 }}>
-                    <span className="a-button-inner"><span className="a-button-text">Edit shipment</span></span>
-                  </button>
-                  <button className="a-button a-button-normal a-spacing-top-mini">
-                    <span className="a-button-inner"><span className="a-button-text">Print packing slip</span></span>
-                  </button>
-                </div>
-              </div>
-              <table className="a-normal a-spacing-none a-spacing-top-base">
-                <tbody>
-                  <tr>
-                    <td style={{ width: '120px' }}><span className="a-color-tertiary a-size-small">Ship date</span></td>
-                    <td className="a-size-base">{formatDate(order.shippingDate)}</td>
-                    <td style={{ width: '140px' }}><span className="a-color-tertiary a-size-small">Tracking ID</span></td>
-                    <td className="a-size-base">{order.trackingId || '—'}</td>
-                  </tr>
-                  <tr>
-                    <td><span className="a-color-tertiary a-size-small">Carrier</span></td>
-                    <td className="a-size-base">USPS</td>
-                    <td><span className="a-color-tertiary a-size-small">Ship from</span></td>
-                    <td className="a-size-base">
-                      {[order.senderName, order.senderZip].filter(Boolean).join(', ') || '—'}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><span className="a-color-tertiary a-size-small">Shipping service</span></td>
-                    <td className="a-size-base">{order.shippingService || '—'}</td>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Order summary totals */}
-      <div className="a-row a-spacing-medium">
-        <div className="a-column a-span5 a-span-last">
-          <div className="a-box order-details-bordered-box-sale-proceeds">
-            <div className="a-box-inner">
-              <div className="a-row a-spacing-medium">
-                <span className="a-size-medium a-text-bold">Order summary</span>
-              </div>
-              <div className="a-row a-spacing-micro">
-                <span className="a-color-tertiary a-size-small">Items total</span>
-              </div>
-              <table className="a-normal a-spacing-none">
-                <tbody>
-                  <tr>
-                    <td><span className="a-size-base">Items total</span></td>
-                    <td className="a-text-right a-align-bottom"><span className="a-size-base">{formatMoney(totals.subtotal)}</span></td>
-                  </tr>
-                  <tr>
-                    <td><span className="a-size-base">Tax</span></td>
-                    <td className="a-text-right a-align-bottom"><span className="a-size-base">{formatMoney(totals.tax)}</span></td>
-                  </tr>
-                  <tr>
-                    <td><span className="a-size-base a-text-bold">Grand total</span></td>
-                    <td className="a-text-right a-align-bottom"><span className="a-size-base a-text-bold">{formatMoney(totals.refund)}</span></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* 10. Footer */}
+      <footer className="footer">
+        <span>© 1999–2026, Amazon.com, Inc. or its affiliates</span>
+        <span>Seller Central</span>
+      </footer>
     </div>
   )
 }

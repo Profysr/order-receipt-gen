@@ -297,8 +297,10 @@ function SavedOrdersPage({ onEdit }) {
         opened={Boolean(viewing)}
         onClose={() => setViewing(null)}
         title={viewing?.order_id || 'Order'}
-        size={720}
-        centered
+        size="90vw"
+        yOffset="2dvh"
+        xOffset="5vw"
+        padding={0}
       >
         {viewing && <OrderPreview order={orderToDraft(viewing)} />}
       </Modal>

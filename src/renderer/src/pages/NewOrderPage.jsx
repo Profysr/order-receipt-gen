@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Flex, Group, Loader, Modal } from '@mantine/core'
+import { Alert, Button, Flex, Loader } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconAlertCircle, IconDownload } from '@tabler/icons-react'
+import { IconAlertCircle } from '@tabler/icons-react'
 import OrderEditor from '../invoice/OrderEditor.jsx'
-import OrderPreview from '../invoice/OrderPreview.jsx'
 import { createEmptyDraft, draftToPayload, orderToDraft } from '../../../shared/order.js'
 
 function createId() {
@@ -26,9 +25,8 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
 
   const [orderId, setOrderId] = useState(() => editOrder?.id ?? createId())
   const [saving, setSaving] = useState(false)
-  const [previewDraft, setPreviewDraft] = useState(null)
 
-  const handleSave = useCallback(
+  const handleAction = useCallback(
     async (values) => {
       let payload
       try {
@@ -60,47 +58,21 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
       } finally {
         setSaving(false)
       }
+
+      // TODO: export the preview (PNG/JPEG) once the export endpoint lands.
     },
     [orderId]
   )
 
-  const handleDownloadPreview = useCallback(() => {
-    if (!previewDraft) return
-    // shortcut: no PNG/JPEG export API yet; window.print() lets the user Save as PDF.
-    // Upgrade to orderApi.downloadOrderPreview when the backend endpoint lands.
-    window.print()
-  }, [previewDraft])
-
   return (
-    <>
-      <div className="app-content-panel">
-        <OrderEditor
-          initialValues={initialValues}
-          onSave={handleSave}
-          onPreview={setPreviewDraft}
-          saving={saving}
-        />
-      </div>
-
-      <Modal
-        opened={Boolean(previewDraft)}
-        onClose={() => setPreviewDraft(null)}
-        title="Order preview"
-        size="lg"
-        centered
-      >
-        <Group justify="flex-end" px="md" pb="xs" wrap="nowrap">
-          <Button
-            size="xs"
-            leftSection={<IconDownload size={14} />}
-            onClick={handleDownloadPreview}
-          >
-            Download Preview
-          </Button>
-        </Group>
-        <OrderPreview order={previewDraft} />
-      </Modal>
-    </>
+    <div className="app-content-panel">
+      <OrderEditor
+        initialValues={initialValues}
+        onAction={handleAction}
+        action="download"
+        saving={saving}
+      />
+    </div>
   )
 }
 
