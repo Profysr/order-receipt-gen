@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('orderApi', {
   getOrder: (id) => ipcRenderer.invoke('order:get', id),
   deleteOrder: (id) => ipcRenderer.invoke('order:delete', id),
   saveOrder: (payload) => ipcRenderer.invoke('order:save', payload),
+  saveImage: (bytes) => ipcRenderer.invoke('image:save', bytes),
   getSpreadsheetTemplate: () => ipcRenderer.invoke('spreadsheet:template'),
   parseSpreadsheet: (buffer) => ipcRenderer.invoke('spreadsheet:parse', { buffer })
 })

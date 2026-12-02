@@ -11,16 +11,11 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import { SHIPPING_SERVICES } from "../../../shared/order.js";
 import { US_STATE_OPTIONS } from "../../../shared/us-states.js";
-
-function readImageAsBase64(file) {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.readAsDataURL(file);
-  });
-}
+import { checkImageFile } from "../../../shared/image-rules.js";
+import { imageUrl } from "./imageUrl.js";
 
 function digitsOnly(value, maxLength) {
   return String(value ?? "")
@@ -50,15 +45,39 @@ export default function OrderForm({
   preview = null,
 }) {
   const [imagePreview, setImagePreview] = useState(
-    () => form.values.items?.[0]?.productImage || "",
+    () => imageUrl(form.values.items?.[0]?.productImage || ""),
   );
 
   const handleImageChange = async (event) => {
-    const file = event.currentTarget.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
-    const base64 = await readImageAsBase64(file);
-    setImagePreview(base64);
-    form.setFieldValue("items.0.productImage", base64);
+
+    const problem = checkImageFile(file);
+    if (problem) {
+      notifications.show({ color: "red", title: "Image not added", message: problem });
+      input.value = "";
+      return;
+    }
+
+    try {
+      if (!window.orderApi?.saveImage) {
+        throw new Error("The application API is unavailable.");
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const saved = await window.orderApi.saveImage(bytes);
+      setImagePreview(imageUrl(saved.path));
+      form.setFieldValue("items.0.productImage", saved.path);
+    } catch (error) {
+      notifications.show({
+        color: "red",
+        title: "Image not added",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      // Allow picking the same file again.
+      input.value = "";
+    }
   };
 
   const handleRemoveImage = () => {

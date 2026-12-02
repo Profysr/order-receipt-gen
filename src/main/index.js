@@ -1,10 +1,21 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, protocol } from 'electron'
 import { join } from 'node:path'
 import { createDatabaseStore, initializeUserData } from './database.js'
+import { createImageStore } from './images.js'
 import { buildTemplateBuffer, parseSpreadsheet } from './spreadsheet.js'
 
 let database
+let images
 let mainWindow
+
+// Product images are served to the renderer over this scheme instead of
+// file:// URLs, which the sandboxed window cannot load.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'amz-img',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true }
+  }
+])
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -42,6 +53,16 @@ function createWindow() {
             if (!api) return { ok: false, stage: 'preload', error: 'window.orderApi missing' }
 
             const bootstrap = await api.getBootstrap()
+
+            // A 1x1 PNG uploaded through the real image pipeline.
+            const png = Uint8Array.from(
+              atob(
+                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+              ),
+              (character) => character.charCodeAt(0)
+            )
+            const uploaded = await api.saveImage(png)
+
             const saved = await api.saveOrder({
               order: {
                 id: 'smoke-order-1',
@@ -69,7 +90,7 @@ function createWindow() {
                   orderItemId: '173396920676201',
                   quantity: 2,
                   unitPrice: 2500,
-                  productImage: 'data:image/png;base64,AAA'
+                  productImage: uploaded.path
                 }
               ]
             })
@@ -89,6 +110,7 @@ function createWindow() {
               savedOrderId: saved.order.order_id,
               savedSubtotal: saved.order.subtotal,
               savedImage: saved.order.items[0].product_image,
+              uploadedPath: uploaded.path,
               listCount: list.rows.length,
               total: list.total,
               fetchedCustomer: fetched.customer_name,
@@ -105,7 +127,7 @@ function createWindow() {
             result.ok &&
             result.savedOrderId === 'ORD-0001' &&
             result.savedSubtotal === 6799 &&
-            result.savedImage === 'data:image/png;base64,AAA' &&
+            result.savedImage === result.uploadedPath &&
             result.fetchedCustomer === 'Smoke Buyer' &&
             result.fetchedItemUnitPrice === 2500 &&
             result.deleted === true &&
@@ -118,6 +140,22 @@ function createWindow() {
         .finally(() => app.quit())
     })
   }
+}
+
+function registerImageProtocol() {
+  protocol.handle('amz-img', (request) => {
+    const { pathname } = new URL(request.url)
+    const relativePath = decodeURIComponent(pathname).replace(/^\/+/, '')
+    const data = images.read(relativePath)
+    if (!data) return new Response('Not found', { status: 404 })
+    return new Response(data, {
+      headers: {
+        'Content-Type': relativePath.endsWith('.png') ? 'image/png' : 'image/jpeg',
+        // The preview export draws these images on a canvas.
+        'Access-Control-Allow-Origin': '*'
+      }
+    })
+  })
 }
 
 function registerIpcHandlers() {
@@ -134,10 +172,22 @@ function registerIpcHandlers() {
   ipcMain.handle('spreadsheet:template', () => buildTemplateBuffer())
   ipcMain.handle('spreadsheet:parse', (_event, payload) => parseSpreadsheet(payload?.buffer))
   ipcMain.handle('order:get', (_event, id) => database.getOrder(id))
-  ipcMain.handle('order:delete', (_event, id) => ({ deleted: database.deleteOrder(id) }))
+  ipcMain.handle('order:delete', (_event, id) => {
+    const paths = database.getItemImagePaths(id)
+    const deleted = database.deleteOrder(id)
+    if (deleted) images.removeMany(paths)
+    return { deleted }
+  })
+
+  // Store an uploaded image and return the path the database keeps.
+  ipcMain.handle('image:save', (_event, bytes) => images.save(bytes))
 
   ipcMain.handle('order:save', async (_event, payload) => {
+    const previous = payload?.order?.id ? database.getItemImagePaths(payload.order.id) : []
     const saved = database.saveOrder(payload.order, payload.items)
+    // Images the order no longer refers to (removed or replaced) are deleted.
+    const current = database.getItemImagePaths(saved.id)
+    images.removeMany(previous.filter((path) => !current.includes(path)))
     return { order: database.getOrder(saved.id) }
   })
 }
@@ -148,7 +198,11 @@ app
     app.setAppUserModelId('com.amazonpreview.desktop')
     const paths = initializeUserData(app.getPath('userData'))
     database = createDatabaseStore(paths.database)
+    images = createImageStore(paths.root)
     registerIpcHandlers()
+    registerImageProtocol()
+    // Delete files no order refers to any more (failed saves, replaced images).
+    images.sweep(database.listImagePaths())
     createWindow()
 
     app.on('activate', () => {

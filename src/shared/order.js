@@ -64,6 +64,7 @@ export function createEmptyItem() {
 
 /**
  * Convert a stored order row (plus its items) into editable form values.
+ * `productImage` is the relative path of the image file, e.g. "images/<uuid>.jpg".
  */
 export function orderToDraft(order) {
   if (!order) return null
@@ -99,6 +100,7 @@ export function orderToDraft(order) {
 
 /**
  * Convert editable form values into the payload the main process stores.
+ * The image is passed on as the relative path the main process returned.
  */
 export function draftToPayload(draft, id) {
   const totals = computeTotals(draft)

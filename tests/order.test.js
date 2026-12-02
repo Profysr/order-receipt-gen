@@ -71,7 +71,7 @@ test('draftToPayload converts form values to cents', () => {
           orderItemId: '173396920676201',
           quantity: 2,
           unitPrice: '25.00',
-          productImage: 'data:image/png;base64,AAA'
+          productImage: 'images/abc.jpg'
         }
       ]
     },
@@ -87,7 +87,7 @@ test('draftToPayload converts form values to cents', () => {
   assert.equal(payload.items[0].unitPrice, 2500)
   assert.equal(payload.items[0].quantity, 2)
   assert.equal(payload.items[0].asin, 'B0GGJHDKN2')
-  assert.equal(payload.items[0].productImage, 'data:image/png;base64,AAA')
+  assert.equal(payload.items[0].productImage, 'images/abc.jpg')
 })
 
 test('orderToDraft maps a database row back to form values', () => {
@@ -115,7 +115,7 @@ test('orderToDraft maps a database row back to form values', () => {
         order_item_id: '173396920676201',
         quantity: 2,
         unit_price: 2500,
-        product_image: 'data:image/png;base64,AAA'
+        product_image: 'images/abc.jpg'
       }
     ]
   })
@@ -137,7 +137,7 @@ test('orderToDraft maps a database row back to form values', () => {
   assert.equal(draft.items[0].sku, 'VY-NQQG-83TI')
   assert.equal(draft.items[0].orderItemId, '173396920676201')
   assert.equal(draft.items[0].unitPrice, '25.00')
-  assert.equal(draft.items[0].productImage, 'data:image/png;base64,AAA')
+  assert.equal(draft.items[0].productImage, 'images/abc.jpg')
 })
 
 test('a draft round-trips through the payload without losing data', () => {
@@ -163,7 +163,7 @@ test('a draft round-trips through the payload without losing data', () => {
         orderItemId: '173396920676201',
         quantity: 2,
         unitPrice: '25.00',
-        productImage: 'img'
+        productImage: 'images/abc.jpg'
       }
     ]
   }
@@ -203,7 +203,7 @@ test('a draft round-trips through the payload without losing data', () => {
   const draft = orderToDraft(row)
   assert.deepEqual(draft.items[0], {
     id: 'i',
-    productImage: 'img',
+    productImage: 'images/abc.jpg',
     productName: 'Mouse',
     asin: 'B0GGJHDKN2',
     sku: 'VY-NQQG-83TI',

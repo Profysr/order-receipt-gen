@@ -45,7 +45,7 @@ test('saves an order with its item and a product image', () => {
           orderItemId: '173396920676201',
           quantity: 2,
           unitPrice: 3399,
-          productImage: 'data:image/png;base64,AAA'
+          productImage: 'images/abc.jpg'
         }
       ]
     )
@@ -64,7 +64,27 @@ test('saves an order with its item and a product image', () => {
     assert.equal(order.items[0].asin, 'B0GGJHDKN2')
     assert.equal(order.items[0].order_item_id, '173396920676201')
     assert.equal(order.items[0].unit_price, 3399)
-    assert.equal(order.items[0].product_image, 'data:image/png;base64,AAA')
+    assert.equal(order.items[0].product_image, 'images/abc.jpg')
+  })
+})
+
+test('tracks image paths and drops item rows when an order is deleted', () => {
+  withStore((db) => {
+    const saved = db.saveOrder(
+      { orderId: 'ORD-0001' },
+      [
+        { productName: 'Mouse', productImage: 'images/a.jpg' },
+        { productName: 'Keyboard', productImage: '' }
+      ]
+    )
+
+    assert.deepEqual(db.getItemImagePaths(saved.id), ['images/a.jpg'])
+    assert.deepEqual(db.listImagePaths(), ['images/a.jpg'])
+
+    db.deleteOrder(saved.id)
+
+    assert.equal(db.getOrder(saved.id), null)
+    assert.deepEqual(db.listImagePaths(), [])
   })
 })
 

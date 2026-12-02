@@ -77,18 +77,28 @@ const migrations = [
       ALTER TABLE order_items ADD COLUMN sku TEXT NOT NULL DEFAULT '';
       ALTER TABLE order_items ADD COLUMN order_item_id TEXT NOT NULL DEFAULT '';
     `
+  },
+  {
+    // Product images are files in the userData folder now; the column holds
+    // their relative path. The old inline base64 values are dropped.
+    version: 4,
+    sql: `
+      UPDATE order_items SET product_image = NULL WHERE product_image LIKE 'data:%';
+    `
   }
 ]
 
 export function initializeUserData(userData) {
   const databasePath = join(userData, 'database')
   mkdirSync(databasePath, { recursive: true })
-  return { database: join(databasePath, 'orders.sqlite') }
+  return { root: userData, database: join(databasePath, 'orders.sqlite') }
 }
 
 export function createDatabaseStore(dbPath) {
   const db = new DatabaseSync(dbPath)
   db.exec('PRAGMA journal_mode = WAL')
+  // Deleting an order must take its item rows (and their images) with it.
+  db.exec('PRAGMA foreign_keys = ON')
 
   let version = 0
   try {
@@ -203,6 +213,29 @@ export function createDatabaseStore(dbPath) {
         .prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY position')
         .all(order.id)
       return { ...order, items }
+    },
+
+    // Image paths of one order, used to clean up files the order no longer
+    // refers to.
+    getItemImagePaths(orderId) {
+      return db
+        .prepare(
+          `SELECT product_image FROM order_items
+           WHERE order_id = ? AND product_image IS NOT NULL AND product_image <> ''`
+        )
+        .all(orderId)
+        .map((row) => row.product_image)
+    },
+
+    // Every image path still in use, used by the orphan sweep.
+    listImagePaths() {
+      return db
+        .prepare(
+          `SELECT DISTINCT product_image FROM order_items
+           WHERE product_image IS NOT NULL AND product_image <> ''`
+        )
+        .all()
+        .map((row) => row.product_image)
     },
 
     listOrders(options = {}) {
