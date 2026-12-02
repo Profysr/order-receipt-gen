@@ -4,8 +4,9 @@ contextBridge.exposeInMainWorld('orderApi', {
   getAppInfo: () => ipcRenderer.invoke('app:info'),
   getBootstrap: () => ipcRenderer.invoke('order:bootstrap'),
   listOrders: (options) => ipcRenderer.invoke('order:list', options),
-  countOrders: () => ipcRenderer.invoke('order:count'),
   getOrder: (id) => ipcRenderer.invoke('order:get', id),
   deleteOrder: (id) => ipcRenderer.invoke('order:delete', id),
-  saveOrder: (payload) => ipcRenderer.invoke('order:save', payload)
+  saveOrder: (payload) => ipcRenderer.invoke('order:save', payload),
+  getSpreadsheetTemplate: () => ipcRenderer.invoke('spreadsheet:template'),
+  parseSpreadsheet: (buffer) => ipcRenderer.invoke('spreadsheet:parse', { buffer })
 })

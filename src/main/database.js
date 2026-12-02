@@ -156,23 +156,31 @@ export function createDatabaseStore(dbPath) {
     },
 
     listOrders(options = {}) {
-      const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = options
+      const { page = 1, pageSize = DEFAULT_PAGE_SIZE, search = '' } = options
       const offset = (page - 1) * pageSize
+      const term = String(search ?? '').trim()
+      // The pattern is always bound: node:sqlite rejects a named parameter the
+      // statement does not use, so the search clause cannot be dropped.
+      const pattern = term ? `%${term}%` : null
+      const where =
+        'WHERE (@pattern IS NULL OR order_number LIKE @pattern OR tracking_number LIKE @pattern OR buyer_name LIKE @pattern)'
+
+      const total = db.prepare(`SELECT COUNT(*) AS count FROM orders ${where}`).get({ pattern }).count
       const rows = db
         .prepare(
-          `SELECT * FROM orders ORDER BY created_at DESC LIMIT ? OFFSET ?`
+          `SELECT * FROM orders ${where} ORDER BY created_at DESC LIMIT @pageSize OFFSET @offset`
         )
-        .all(pageSize, offset)
-      return rows.map((row) => {
-        const items = db
-          .prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY position')
-          .all(row.id)
-        return { ...row, items }
-      })
-    },
+        .all({ pattern, pageSize, offset })
 
-    countOrders() {
-      return db.prepare('SELECT COUNT(*) AS count FROM orders').get().count
+      return {
+        rows: rows.map((row) => {
+          const items = db
+            .prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY position')
+            .all(row.id)
+          return { ...row, items }
+        }),
+        total
+      }
     },
 
     deleteOrder(id) {

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { createDatabaseStore, initializeUserData } from './database.js'
+import { buildTemplateBuffer, parseSpreadsheet } from './spreadsheet.js'
 
 let database
 let mainWindow
@@ -59,11 +60,14 @@ function createWindow() {
               ]
             })
 
-            const rows = await api.listOrders({ page: 1, pageSize: 10 })
-            const count = await api.countOrders()
+            const list = await api.listOrders({ page: 1, pageSize: 10 })
             const fetched = await api.getOrder('smoke-order-1')
             const deleted = await api.deleteOrder('smoke-order-1')
-            const afterDelete = await api.countOrders()
+            const afterDelete = await api.listOrders({ page: 1, pageSize: 10 })
+
+            // Excel round-trip: build the template, read it back.
+            const template = await api.getSpreadsheetTemplate()
+            const parsed = await api.parseSpreadsheet(template)
 
             return {
               ok: true,
@@ -71,12 +75,14 @@ function createWindow() {
               savedOrderNumber: saved.order.order_number,
               savedItemsTotal: saved.order.items_total,
               savedImage: saved.order.items[0].product_image,
-              listCount: rows.length,
-              total: count,
+              listCount: list.rows.length,
+              total: list.total,
               fetchedBuyer: fetched.buyer_name,
               fetchedItemPrice: fetched.items[0].price,
               deleted: deleted.deleted,
-              afterDelete
+              afterDelete: afterDelete.total,
+              templateHeaders: parsed.headers.length,
+              templateRows: parsed.rows.length
             }
           })()
         `)
@@ -89,7 +95,9 @@ function createWindow() {
             result.fetchedBuyer === 'Smoke Buyer' &&
             result.fetchedItemPrice === 2500 &&
             result.deleted === true &&
-            result.afterDelete === result.total - 1
+            result.afterDelete === result.total - 1 &&
+            result.templateHeaders === 9 &&
+            result.templateRows === 1
           console.log(ok ? 'SMOKE_TEST_OK' : 'SMOKE_TEST_FAIL', JSON.stringify(result))
         })
         .catch((error) => console.log('SMOKE_TEST_FAIL', error.message))
@@ -107,7 +115,10 @@ function registerIpcHandlers() {
   ipcMain.handle('order:bootstrap', async () => ({ orderNumber: database.nextOrderNumber() }))
 
   ipcMain.handle('order:list', (_event, options) => database.listOrders(options))
-  ipcMain.handle('order:count', () => database.countOrders())
+
+  // Bulk import: spreadsheet template + .xlsx parsing.
+  ipcMain.handle('spreadsheet:template', () => buildTemplateBuffer())
+  ipcMain.handle('spreadsheet:parse', (_event, payload) => parseSpreadsheet(payload?.buffer))
   ipcMain.handle('order:get', (_event, id) => database.getOrder(id))
   ipcMain.handle('order:delete', (_event, id) => ({ deleted: database.deleteOrder(id) }))
 
