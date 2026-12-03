@@ -113,6 +113,13 @@ const migrations = [
       CREATE INDEX export_batches_created_at_idx ON export_batches(created_at DESC);
       CREATE INDEX export_batch_orders_batch_id_idx ON export_batch_orders(batch_id);
     `
+  },
+  {
+    // The Transparency badge is a per-item choice, so it is stored with the item.
+    version: 6,
+    sql: `
+      ALTER TABLE order_items ADD COLUMN transparency INTEGER NOT NULL DEFAULT 1;
+    `
   }
 ]
 
@@ -213,8 +220,8 @@ export function createDatabaseStore(dbPath) {
 
       db.prepare('DELETE FROM order_items WHERE order_id = ?').run(id)
       const insertItem = db.prepare(
-        `INSERT INTO order_items(id, order_id, position, product_name, asin, sku, order_item_id, quantity, unit_price, product_image)
-         VALUES (@id, @orderId, @position, @productName, @asin, @sku, @orderItemId, @quantity, @unitPrice, @productImage)`
+        `INSERT INTO order_items(id, order_id, position, product_name, asin, sku, order_item_id, quantity, unit_price, product_image, transparency)
+         VALUES (@id, @orderId, @position, @productName, @asin, @sku, @orderItemId, @quantity, @unitPrice, @productImage, @transparency)`
       )
       ;(items || []).forEach((item, index) => {
         insertItem.run({
@@ -227,7 +234,8 @@ export function createDatabaseStore(dbPath) {
           orderItemId: item.orderItemId || '',
           quantity: item.quantity || 0,
           unitPrice: item.unitPrice || 0,
-          productImage: item.productImage || null
+          productImage: item.productImage || null,
+          transparency: item.transparency === false ? 0 : 1
         })
       })
 

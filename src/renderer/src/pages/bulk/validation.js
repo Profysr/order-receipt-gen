@@ -106,12 +106,19 @@ export function validateOrderImport({ headers, rows, maxRows = MAX_ROWS_PER_BATC
       errors.push(`Tracking ID must be ${TRACKING_MAX_LENGTH} characters or fewer`)
     }
 
-    ;['orderId', 'sku'].forEach((field) => {
-      const value = fieldValue(entry, field)
-      if (value && !isValidOrderId(value)) {
-        errors.push(`${field} must be 16 digits (e.g. 123-12345-12345678)`)
-      }
-    })
+    const orderId = fieldValue(entry, 'orderId')
+    if (orderId && !isValidOrderId(orderId)) {
+      errors.push(
+        'Order ID must be 16 digits (e.g. 123-12345-12345678) or an Amazon ID (e.g. VY-NQQG-83TI)'
+      )
+    }
+
+    const sku = fieldValue(entry, 'sku')
+    if (sku && !isValidOrderId(sku)) {
+      errors.push(
+        'SKU must be 16 digits (e.g. 123-12345-12345678) or an Amazon ID (e.g. VY-NQQG-83TI)'
+      )
+    }
 
     if (!DATE_PATTERN.test(entry.purchaseDate)) {
       errors.push('Purchase date must be written as yyyy-mm-dd')

@@ -13,7 +13,11 @@ import {
   Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { SHIPPING_SERVICES, TRACKING_MAX_LENGTH } from "../../../shared/order.js";
+import {
+  formatOrderIdInput,
+  SHIPPING_SERVICES,
+  TRACKING_MAX_LENGTH,
+} from "../../../shared/order.js";
 import { US_STATE_OPTIONS } from "../../../shared/us-states.js";
 import { checkImageFile } from "../../../shared/image-rules.js";
 import { convertToWebP } from "./imageUpload.js";
@@ -36,6 +40,37 @@ function zipOnly(value) {
   return String(value ?? "")
     .replace(/[^\d-]/g, "")
     .slice(0, 10);
+}
+
+// The position right after the n-th digit of the text.
+function caretAfterDigits(text, count) {
+  if (count <= 0) return 0;
+  let seen = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    if (/\d/.test(text[i])) {
+      seen += 1;
+      if (seen === count) return i + 1;
+    }
+  }
+  return text.length;
+}
+
+// Live 3-5-8 grouping for the order ID / SKU fields. Amazon-style values
+// (letters or dashes) are left as typed.
+function formatIdInput(form, path) {
+  return (event) => {
+    const input = event.currentTarget;
+    const typed = input.value.slice(0, input.selectionStart).replace(/\D/g, "")
+      .length;
+    const next = formatOrderIdInput(input.value);
+    form.setFieldValue(path, next);
+    // The regrouping moves the caret, so put it back on the same digit.
+    requestAnimationFrame(() => {
+      if (input.value !== next) return;
+      const caret = caretAfterDigits(next, typed);
+      input.setSelectionRange(caret, caret);
+    });
+  };
 }
 
 export default function OrderForm({
@@ -171,6 +206,7 @@ export default function OrderForm({
                   required
                   key={form.key("orderId")}
                   {...form.getInputProps("orderId")}
+                  onChange={formatIdInput(form, "orderId")}
                 />
               </Grid.Col>
               <Grid.Col span={{ base: 6, sm: 3, lg: 3 }}>
@@ -364,6 +400,7 @@ export default function OrderForm({
                     required
                     key={form.key("items.0.sku")}
                     {...form.getInputProps("items.0.sku")}
+                    onChange={formatIdInput(form, "items.0.sku")}
                   />
                 </div>
 

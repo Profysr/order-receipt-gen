@@ -11,7 +11,7 @@ import {
   Tooltip
 } from '@mantine/core'
 import { IconAlertCircle, IconPencil } from '@tabler/icons-react'
-import { computeTotals, formatMoney } from '../../../../shared/order.js'
+import { computeTotals, formatMoney, formatOrderId } from '../../../../shared/order.js'
 
 function destination(entry) {
   return [entry.destStreet, entry.destState, entry.destZip].filter(Boolean).join(', ') || '—'
@@ -69,7 +69,7 @@ export const PreviewTable = memo(function PreviewTable({
                       size="xs"
                     />
                   </Table.Td>
-                  <Table.Td>{entry.orderId || '—'}</Table.Td>
+                  <Table.Td>{formatOrderId(entry.orderId) || '—'}</Table.Td>
                   <Table.Td>{entry.purchaseDate ?? '—'}</Table.Td>
                   <Table.Td>{entry.trackingId ?? '—'}</Table.Td>
                   <Table.Td>{entry.customerName || '—'}</Table.Td>

@@ -15,7 +15,7 @@ function orderIdValue(label) {
     const missing = requiredValue(label)(value)
     if (missing) return missing
     if (!isValidOrderId(value)) {
-      return `${label} must be 16 digits (e.g. 123-12345-12345678)`
+      return `${label} must be 16 digits (e.g. 123-12345-12345678) or an Amazon ID (e.g. VY-NQQG-83TI)`
     }
     return null
   }

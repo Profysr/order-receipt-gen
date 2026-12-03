@@ -96,7 +96,7 @@ export function orderToDraft(order) {
     orderItemId: item.order_item_id || '',
     quantity: item.quantity || 0,
     unitPrice: fromCents(item.unit_price),
-    transparency: item.transparency ?? true
+    transparency: item.transparency == null ? true : Boolean(item.transparency)
   }))
 
   return {
@@ -183,27 +183,49 @@ export function formatMoney(cents) {
   return `$${fromCents(cents)}`
 }
 
-// Order ID / SKU pattern: exactly 16 digits, shown in the preview grouped as
-// 3-5-8 with dashes, e.g. 1231234512345678 → 123-12345-12345678. Values that
-// aren't 16 digits (already-formatted Amazon IDs, letters, etc.) pass through
-// unchanged so existing orders are never re-formatted or rejected by the view.
+// Order ID / SKU pattern: exactly 16 digits, shown grouped as 3-5-8 with
+// dashes, e.g. 1231234512345678 → 123-12345-12345678. Amazon-style values
+// (letters/dashes, e.g. VY-NQQG-83TI or 111-5182195-7461851) are kept as
+// entered so real order data is never rewritten.
 export const ORDER_ID_DIGITS = 16
 
-export function formatOrderId(value) {
-  const digits = String(value ?? '').replace(/\D/g, '')
-  if (digits.length !== ORDER_ID_DIGITS) return value
+// Groups digits as 3-5-8; a partial value is grouped as far as it goes.
+function groupOrderIdDigits(digits) {
+  if (digits.length <= 3) return digits
+  if (digits.length <= 8) return `${digits.slice(0, 3)}-${digits.slice(3)}`
   return `${digits.slice(0, 3)}-${digits.slice(3, 8)}-${digits.slice(8)}`
 }
+
+// Preview display: a plain 16-digit value is grouped as 3-5-8. Everything
+// else (already grouped, Amazon-style, shorter) is shown exactly as entered.
+export function formatOrderId(value) {
+  const text = String(value ?? '').trim()
+  if (!/^\d+$/.test(text) || text.length !== ORDER_ID_DIGITS) return value
+  return groupOrderIdDigits(text)
+}
+
+// Input display while typing: digits are grouped as 3-5-8 as they are
+// entered; Amazon-style values are left as typed.
+export function formatOrderIdInput(value) {
+  const text = String(value ?? '')
+  if (/[^0-9-]/.test(text)) return text
+  const digits = text.replace(/-/g, '')
+  // A longer Amazon order ID keeps its own grouping.
+  if (digits.length > ORDER_ID_DIGITS) return text
+  return groupOrderIdDigits(digits)
+}
+
+// An Amazon-style ID/SKU: groups of letters/digits joined by dashes, e.g.
+// VY-NQQG-83TI or 111-5182195-7461851.
+const AMAZON_ID_PATTERN = /^(?=.*[A-Za-z-])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/
 
 export function isValidOrderId(value) {
   const text = String(value ?? '').trim()
   if (!text) return false
-  const digits = text.replace(/\D/g, '')
-  // Real Amazon IDs/SKUs carry letters and dashes (e.g. VY-NQQG-83TI), so a
-  // value that isn't purely digits is accepted as entered.
-  if (digits.length !== text.length) return true
   // Purely digit input must be exactly 16 digits to format as 3-5-8.
-  return digits.length === ORDER_ID_DIGITS
+  if (/^\d+$/.test(text)) return text.length === ORDER_ID_DIGITS
+  // Grouped and Amazon-style values are accepted as entered.
+  return AMAZON_ID_PATTERN.test(text)
 }
 
 /**
