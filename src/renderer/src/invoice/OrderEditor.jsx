@@ -76,6 +76,8 @@ export default function OrderEditor({
   const handleAction = useCallback(async () => {
     const validation = form.validate()
     if (validation.hasErrors) {
+      // Send the user back to the form so the invalid fields are visible.
+      setTab('form')
       notifications.show({
         color: 'red',
         title: 'Check the order',
