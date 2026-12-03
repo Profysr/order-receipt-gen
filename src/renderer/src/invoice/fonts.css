@@ -1,0 +1,21 @@
+/* Amazon Ember, the Seller Central typeface, bundled so the preview looks
+ * like the captured pages instead of falling back to Arial.
+ *
+ * font-display: block keeps the fallback text out of the exported image; the
+ * preview waits for document.fonts.ready before the capture is taken. */
+
+@font-face {
+  font-family: "Amazon Ember";
+  src: url("../assets/fonts/AmazonEmber_W_Rg.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Amazon Ember";
+  src: url("../assets/fonts/AmazonEmber_W_Bd.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}

@@ -126,7 +126,7 @@ function MainHeader({
 
       <div className="amazon-header__utilities">
         {[
-          ["action", "Action Center"],
+          // ["action", "Action Center"],
           ["announcement", "Announcements"],
           ["mail", "Messages"],
           ["help", "Help"],

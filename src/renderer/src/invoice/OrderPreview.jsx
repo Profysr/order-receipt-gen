@@ -1,4 +1,5 @@
 import { DEFAULT_SENDER_NAME, computeTotals } from "../../../shared/order.js";
+import "./fonts.css";
 import AmazonHeader from "./components/OrderPreview/Header.jsx";
 import MoreDetails from "./components/OrderPreview/MoreDetails.jsx";
 import OrderContents from "./components/OrderPreview/OrderContents.jsx";
