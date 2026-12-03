@@ -53,7 +53,7 @@
 }
 
 .amazon-header__logo {
-  width: 82px;
+  width: 72px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -95,14 +95,19 @@
 .amazon-header__health {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   color: #dedee3;
   text-decoration: none;
+  font-weight: 700;
+  font-size: 13px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
 }
 
-.amazon-header__store-icon {
+/* .amazon-header__store-icon {
   font-size: 16px;
-}
+} */
 
 .amazon-header__separator {
   height: 22px;
@@ -110,18 +115,10 @@
   background: #414d5c;
 }
 
-.amazon-header__marketplace {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-
-.amazon-header__caret {
-  font-size: 11px;
+/* .amazon-header__caret {
+  font-size: 20px;
   color: #aeb6c2;
-}
+} */
 
 .amazon-header__health {
   gap: 8px;
@@ -129,8 +126,9 @@
 
 .amazon-header__health-status {
   padding: 3px 8px;
-  border-radius: 12px;
-  background: #176b43;
+  border-radius: 4px;
+  /* letter-spacing: 1px; */
+  background: #00802f;
   color: #d8f5e4;
   font-size: 11px;
 }

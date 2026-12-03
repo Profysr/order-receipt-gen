@@ -14,6 +14,16 @@ contextBridge.exposeInMainWorld('orderApi', {
   pickExportFolder: () => ipcRenderer.invoke('image:pick-folder'),
   // Writes an exported preview image; picks a folder when none is given yet.
   exportImage: (payload) => ipcRenderer.invoke('image:export', payload),
+  // Renders one order preview in the main process's hidden window and
+  // returns the captured JPEG bytes.
+  capturePreview: (order) => ipcRenderer.invoke('preview:capture', order),
+  // Used by the hidden preview window only.
+  onPreviewRequest: (callback) => {
+    const handler = (_event, payload) => callback(payload)
+    ipcRenderer.on('preview:render', handler)
+    return () => ipcRenderer.removeListener('preview:render', handler)
+  },
+  reportPreviewReady: (payload) => ipcRenderer.send('preview:ready', payload),
   // Export batches: one per download run of the bulk screen.
   createBatch: (payload) => ipcRenderer.invoke('batch:create', payload),
   linkBatchOrders: (payload) => ipcRenderer.invoke('batch:link-orders', payload),

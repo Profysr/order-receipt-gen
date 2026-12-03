@@ -6,6 +6,7 @@ import updater from 'electron-updater'
 import { createDatabaseStore, initializeUserData } from './database.js'
 import { createImageStore } from './images.js'
 import { readLocalImage } from './local-image.js'
+import { createPreviewCapture } from './preview-capture.js'
 import { writeExportedImage } from './export-image.js'
 import { imageMimeType } from '../shared/image-rules.js'
 import { computePayloadTotals } from '../shared/order.js'
@@ -16,6 +17,13 @@ const { autoUpdater } = updater
 let database
 let images
 let mainWindow
+
+// Renders the order previews in a hidden window and photographs them.
+const previewCapture = createPreviewCapture({
+  preloadPath: join(__dirname, '../preload/index.cjs'),
+  pagePath: join(__dirname, '../renderer/preview.html'),
+  rendererUrl: process.env.ELECTRON_RENDERER_URL
+})
 
 // Product images are served to the renderer over this scheme instead of
 // file:// URLs, which the sandboxed window cannot load.
@@ -45,6 +53,14 @@ function createWindow() {
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
   mainWindow.once('ready-to-show', () => mainWindow.show())
+  // Chromium remembers the zoom per origin. Clear it once the page is
+  // loaded, so the app always opens at 1:1.
+  mainWindow.webContents.on('did-finish-load', () =>
+    mainWindow.webContents.setZoomFactor(1)
+  )
+  // The hidden preview window would keep the app alive after this one is
+  // closed, so it goes with it.
+  mainWindow.on('closed', () => previewCapture.close())
 
   if (process.env.ELECTRON_RENDERER_URL) {
     mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -146,6 +162,40 @@ function createWindow() {
             const template = await api.getSpreadsheetTemplate()
             const parsed = await api.parseSpreadsheet(template)
 
+            // The export path: the preview is photographed in the hidden
+            // window. The bitmap has to be the preview width (1600 CSS px)
+            // times two, or the export loses its pixels.
+            const previewBytes = await api.capturePreview({
+              orderId: '111-123484-01221732',
+              senderName: 'EPIC TRADINGS LLC',
+              senderZip: '30253-5029',
+              shippingDate: '2026-10-27',
+              expectedDelivery: '2026-11-04',
+              purchaseDate: '2026-10-26',
+              customerName: 'Smoke Buyer',
+              destStreet: 'Loon Lake',
+              destState: 'WA',
+              destZip: '99148-9625',
+              shippingService: 'USPS Priority Mail',
+              trackingId: '1Z9999999999999999',
+              tax: '5.61',
+              items: [
+                {
+                  productName: 'Mouse',
+                  asin: 'B0GGJHDKN2',
+                  sku: 'VY-NQQG-83TI',
+                  orderItemId: '173396920676201',
+                  quantity: 2,
+                  unitPrice: '25.00',
+                  productImage: uploaded.path,
+                  transparency: true
+                }
+              ]
+            })
+            const preview = await createImageBitmap(
+              new Blob([previewBytes], { type: 'image/jpeg' })
+            )
+
             return {
               ok: true,
               bootstrap,
@@ -167,10 +217,12 @@ function createWindow() {
               afterDelete: afterDelete.total,
               templateHeaders: parsed.headers.length,
               templateRows: parsed.rows.length,
+              previewWidth: preview.width,
+              previewHeight: preview.height,
+              screenScale: window.devicePixelRatio,
               exportApiReady:
                 typeof api.exportImage === 'function' && typeof api.pickExportFolder === 'function'
-            }
-          })()
+            }          })()
         `)
         .then((result) => {
           const ok =
@@ -191,6 +243,9 @@ function createWindow() {
             result.afterDelete === result.total - 1 &&
             result.templateHeaders === 20 &&
             result.templateRows === 0 &&
+            // The preview at the screen's own scale: 1600 CSS px wide.
+            result.previewWidth === Math.round(1600 * result.screenScale) &&
+            result.previewHeight > 0 &&
             result.exportApiReady === true
           console.log(ok ? 'SMOKE_TEST_OK' : 'SMOKE_TEST_FAIL', JSON.stringify(result))
         })
@@ -328,6 +383,9 @@ function registerIpcHandlers() {
     return { path, directory }
   })
 
+  // Renders the preview in the hidden preview window and returns the JPEG.
+  ipcMain.handle('preview:capture', (_event, order) => previewCapture.capture(order))
+
   ipcMain.handle('order:save', async (_event, payload) => {
     const previous = payload?.order?.id ? database.getItemImagePaths(payload.order.id) : []
     // The renderer is not trusted with the money: the totals are derived here
@@ -409,5 +467,6 @@ app.on('window-all-closed', () => {
 })
 
 app.on('will-quit', () => {
+  previewCapture.close()
   database?.close()
 })

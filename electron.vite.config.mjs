@@ -12,7 +12,16 @@ export default defineConfig({
   renderer: {
     // Inline small assets (preview logo, badge, caret) as data URIs so the
     // image export never has to fetch them over file:// in packaged builds.
-    build: { assetsInlineLimit: 16384 },
+    build: {
+      assetsInlineLimit: 16384,
+      rollupOptions: {
+        // preview.html is the hidden window the main process photographs.
+        input: {
+          index: resolve('src/renderer/index.html'),
+          preview: resolve('src/renderer/preview.html')
+        }
+      }
+    },
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src')

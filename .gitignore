@@ -81,6 +81,6 @@ artifacts/
 *.orig
 *.rej
 .smoke
-src/renderer/preview-*
+src/renderer/preview-probe*
 probe*
 dump*
