@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Button,
+  Checkbox,
   Divider,
   Grid,
   Group,
@@ -12,7 +13,12 @@ import {
   Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { SHIPPING_SERVICES, TRACKING_MAX_LENGTH } from "../../../shared/order.js";
+import {
+  formatOrderIdInput,
+  formatSkuInput,
+  SHIPPING_SERVICES,
+  TRACKING_MAX_LENGTH,
+} from "../../../shared/order.js";
 import { US_STATE_OPTIONS } from "../../../shared/us-states.js";
 import { checkImageFile } from "../../../shared/image-rules.js";
 import { convertToWebP } from "./imageUpload.js";
@@ -35,6 +41,40 @@ function zipOnly(value) {
   return String(value ?? "")
     .replace(/[^\d-]/g, "")
     .slice(0, 10);
+}
+
+// The position right after the n-th letter or digit of the text.
+function caretAfterChars(text, count) {
+  if (count <= 0) return 0;
+  let seen = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    if (/[A-Za-z0-9]/.test(text[i])) {
+      seen += 1;
+      if (seen === count) {
+        // Stay behind a dash the formatter just added.
+        return text[i + 1] === "-" ? i + 2 : i + 1;
+      }
+    }
+  }
+  return text.length;
+}
+
+// Live grouping for the order ID / SKU fields: the field shows the grouped
+// value while the user types.
+function formatInput(form, path, format) {
+  return (event) => {
+    const input = event.currentTarget;
+    const typed = input.value.slice(0, input.selectionStart).replace(/[^A-Za-z0-9]/g, "")
+      .length;
+    const next = format(input.value);
+    form.setFieldValue(path, next);
+    // The regrouping moves the caret, so put it back on the same character.
+    requestAnimationFrame(() => {
+      if (input.value !== next) return;
+      const caret = caretAfterChars(next, typed);
+      input.setSelectionRange(caret, caret);
+    });
+  };
 }
 
 export default function OrderForm({
@@ -170,6 +210,7 @@ export default function OrderForm({
                   required
                   key={form.key("orderId")}
                   {...form.getInputProps("orderId")}
+                  onChange={formatInput(form, "orderId", formatOrderIdInput)}
                 />
               </Grid.Col>
               <Grid.Col span={{ base: 6, sm: 3, lg: 3 }}>
@@ -363,7 +404,22 @@ export default function OrderForm({
                     required
                     key={form.key("items.0.sku")}
                     {...form.getInputProps("items.0.sku")}
+                    onChange={formatInput(form, "items.0.sku", formatSkuInput)}
                   />
+                </div>
+
+                <div className="field-transparency">
+                  <Group>
+                    <Checkbox
+                      key={form.key("items.0.transparency")}
+                      {...form.getInputProps("items.0.transparency", {
+                        type: "checkbox",
+                      })}
+                    />
+                    <Text size="sm" c="dimmed">
+                      Transparency badge
+                    </Text>
+                  </Group>
                 </div>
 
                 <div className="field-order-id">

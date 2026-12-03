@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createImageStore } from '../src/main/images.js'
@@ -29,6 +29,12 @@ function withStore(fn) {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+}
+
+// Make a stored file look older than the sweep's grace period.
+function backdate(store, dir, path) {
+  const old = new Date(Date.now() - 2 * 60 * 60 * 1000)
+  utimesSync(join(dir, path.replace(/\//g, '\\')), old, old)
 }
 
 test('sniffImageMime detects PNG and JPEG from their magic bytes', () => {
@@ -85,14 +91,31 @@ test('the store only serves files inside the image folder', () => {
   })
 })
 
-test('the sweep deletes files no order refers to', () => {
-  withStore((store) => {
+test('the sweep keeps the files an order refers to', () => {
+  withStore((store, dir) => {
     const kept = store.save(webpBytes())
-    const orphan = store.save(webpBytes())
+    backdate(store, dir, kept.path)
 
     store.sweep([kept.path])
 
     assert.ok(store.read(kept.path))
+  })
+})
+
+test('the sweep keeps an image that was just imported', () => {
+  withStore((store) => {
+    // An import writes its images before the orders that use them exist: the file is not an orphan yet, so a restart must not delete it.
+    const fresh = store.save(webpBytes())
+    store.sweep([])
+    assert.ok(store.read(fresh.path))
+  })
+})
+
+test('the sweep deletes an old image no order refers to', () => {
+  withStore((store, dir) => {
+    const orphan = store.save(webpBytes())
+    backdate(store, dir, orphan.path)
+    store.sweep([])
     assert.equal(store.read(orphan.path), null)
   })
 })

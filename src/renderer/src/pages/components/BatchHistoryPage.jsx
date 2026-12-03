@@ -15,12 +15,14 @@ import {
   Table,
   Text,
   TextInput,
-  Tooltip
+  Tooltip,
+  Loader
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle, IconDownload, IconEye, IconRefresh, IconSearch /*, IconTrash */ } from '@tabler/icons-react'
 import { orderToDraft } from '../../../../shared/order.js'
 import { exportFileName, exportOrderImage } from '../../invoice/exportImage.jsx'
+import { finishJob, reportJob, startJob, useActiveJob } from '../bulk/jobRegistry.js'
 
 const ROWS_PER_PAGE_DEFAULT = 15
 const PAGE_SIZE_OPTIONS = ['15', '30', '50', '100'].map((size) => ({
@@ -49,8 +51,13 @@ function BatchHistoryPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(ROWS_PER_PAGE_DEFAULT)
   const [working, setWorking] = useState(false)
+  // id of the batch/order whose download is in flight, so only that icon swaps to a loader.
+  const [downloadingBatchId, setDownloadingBatchId] = useState(null)
+  const [downloadingOrderId, setDownloadingOrderId] = useState(null)
   const [viewing, setViewing] = useState(null)
   const [debouncedSearch, , { flush }] = useDebouncedValue(search, 250)
+  // A download that is running anywhere in the app: no second one may start.
+  const activeJob = useActiveJob()
 
   // Loading is derived from the request key so the effect never sets state synchronously.
   const requestKey = `${page}|${pageSize}|${debouncedSearch}|${reloadKey}`
@@ -122,9 +129,9 @@ function BatchHistoryPage() {
   }) */
 
   // Writes one preview image of one order.
-  const writePreview = useCallback(async (order, directory) => {
+  const writePreview = useCallback(async (order, directory, signal = null) => {
     const draft = orderToDraft(order)
-    const blob = await exportOrderImage(draft)
+    const blob = await exportOrderImage(draft, { signal })
     const result = await window.orderApi.exportImage({
       bytes: new Uint8Array(await blob.arrayBuffer()),
       name: exportFileName(draft),
@@ -136,28 +143,70 @@ function BatchHistoryPage() {
 
   // Downloads the complete batch again: every preview is written again.
   const handleDownloadBatch = guard(async (row) => {
-    const picked = await window.orderApi.pickExportFolder()
-    if (!picked || picked.canceled || !picked.directory) return
-
-    const batch = await window.orderApi.getBatch(row.id)
-    if (!batch) throw new Error('The batch could not be read.')
-
-    let saved = 0
-    for (const order of batch.orders) {
-      await writePreview(order, picked.directory)
-      saved += 1
+    // Only one download runs at a time, so a second one is refused instead
+    // of adding load in the background.
+    const job = startJob({ label: 'Downloading batch', total: 0 })
+    if (!job) {
+      notifications.show({
+        color: 'yellow',
+        title: 'A download is already running',
+        message: 'Stop it from the sidebar before starting another one.'
+      })
+      return
     }
 
-    notifications.show({
-      color: 'green',
-      title: 'Batch downloaded',
-      message: `${saved} previews saved to ${picked.directory}`
-    })
+    setDownloadingBatchId(row.id)
+    try {
+      const picked = await window.orderApi.pickExportFolder()
+      if (!picked || picked.canceled || !picked.directory) return
+
+      const batch = await window.orderApi.getBatch(row.id)
+      if (!batch) throw new Error('The batch could not be read.')
+
+      reportJob(job, { total: batch.orders.length })
+
+      let saved = 0
+      for (const order of batch.orders) {
+        if (job.controller.signal.aborted) break
+        try {
+          await writePreview(order, picked.directory, job.controller.signal)
+        } catch (error) {
+          // The user stopped the download: the order was not written.
+          if (error?.name !== 'AbortError') throw error
+          break
+        }
+        saved += 1
+        reportJob(job, { current: saved, succeeded: saved })
+      }
+
+      if (job.controller.signal.aborted) {
+        notifications.show({
+          color: 'yellow',
+          title: 'Download stopped',
+          message: `${saved} of ${batch.orders.length} previews saved to ${picked.directory}`
+        })
+        return
+      }
+
+      notifications.show({
+        color: 'green',
+        title: 'Batch downloaded',
+        message: `${saved} previews saved to ${picked.directory}`
+      })
+    } finally {
+      finishJob(job)
+      setDownloadingBatchId(null)
+    }
   })
 
   const handleDownloadOrder = guard(async (order) => {
-    const path = await writePreview(order, '')
-    notifications.show({ color: 'green', title: 'Preview saved', message: path })
+    setDownloadingOrderId(order.id)
+    try {
+      const path = await writePreview(order, '')
+      notifications.show({ color: 'green', title: 'Preview saved', message: path })
+    } finally {
+      setDownloadingOrderId(null)
+    }
   })
 
   if (loadError) {
@@ -295,10 +344,14 @@ function BatchHistoryPage() {
                             color="green"
                             size="sm"
                             aria-label={`Download ${batch.batchNumber}`}
-                            disabled={working || !batch.totalOrders}
+                            disabled={working || !batch.totalOrders || Boolean(activeJob)}
                             onClick={() => handleDownloadBatch(batch)}
                           >
-                            <IconDownload size={16} stroke={1.5} />
+                            {downloadingBatchId === batch.id ? (
+                              <Loader size={14} />
+                            ) : (
+                              <IconDownload size={16} stroke={1.5} />
+                            )}
                           </ActionIcon>
                         </Tooltip>
                         {/* Delete disabled — commented out so it can be reverted.
@@ -387,7 +440,11 @@ function BatchHistoryPage() {
                             disabled={working}
                             onClick={() => handleDownloadOrder(order)}
                           >
-                            <IconDownload size={16} stroke={1.5} />
+                            {downloadingOrderId === order.id ? (
+                              <Loader size={14} />
+                            ) : (
+                              <IconDownload size={16} stroke={1.5} />
+                            )}
                           </ActionIcon>
                         </Tooltip>
                       </Group>

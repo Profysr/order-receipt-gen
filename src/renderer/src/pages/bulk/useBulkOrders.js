@@ -27,6 +27,9 @@ export function useBulkOrders(api) {
   const [selectedRowNumbers, setSelectedRowNumbers] = useState(new Set())
   const [editingRowNumber, setEditingRowNumber] = useState(null)
   const [savingEdit, setSavingEdit] = useState(false)
+  // True while the file is read, the rows are checked and the images are
+  // copied in: the table is not ready yet.
+  const [processing, setProcessing] = useState(false)
 
   const validRows = validation ? validation.rows.filter((r) => r.isValid) : []
   const selectedValidRows = validRows.filter((r) => selectedRowNumbers.has(r.rowNumber))
@@ -55,41 +58,54 @@ export function useBulkOrders(api) {
 
   const processFile = useCallback(
     async (selected) => {
-      let parsedResult
+      setProcessing(true)
       try {
-        if (!isSpreadsheet(selected.name)) {
-          throw new Error('Only Excel files (.xlsx, .xlsm) can be imported.')
+        let parsedResult
+        try {
+          if (!isSpreadsheet(selected.name)) {
+            throw new Error('Only Excel files (.xlsx, .xlsm) can be imported.')
+          }
+          const buffer = await selected.arrayBuffer()
+          parsedResult = await api.parseSpreadsheet(buffer)
+        } catch (error) {
+          setParsed({ headers: [], rows: [] })
+          setValidation({
+            valid: false,
+            errors: [error instanceof Error ? error.message : String(error)],
+            warnings: [],
+            rows: [],
+            truncated: false
+          })
+          setSelectedRowNumbers(new Set())
+          return
         }
-        const buffer = await selected.arrayBuffer()
-        parsedResult = await api.parseSpreadsheet(buffer)
+
+        setParsed(parsedResult)
+
+        const validationResult = validateOrderImport(parsedResult)
+        // Every row keeps its own id so it maps to one order in the database.
+        validationResult.rows = validationResult.rows.map((row) => ({ ...row, dbId: createId() }))
+        // The product image column points at a file on disk; copy it into the
+        // app's image folder before the rows are used.
+        await importProductImages(validationResult.rows, api)
+        validationResult.valid = validationResult.rows.every((row) => row.isValid)
+        setValidation(validationResult)
+
+        if (validationResult.valid) {
+          setSelectedRowNumbers(new Set(validationResult.rows.map((r) => r.rowNumber)))
+        } else {
+          setSelectedRowNumbers(new Set())
+        }
       } catch (error) {
-        setParsed({ headers: [], rows: [] })
-        setValidation({
-          valid: false,
-          errors: [error instanceof Error ? error.message : String(error)],
-          warnings: [],
-          rows: [],
-          truncated: false
+        // The inner block above reports the usual import errors in the
+        // validation panel; this one is for anything unexpected.
+        notifications.show({
+          color: 'red',
+          title: 'Import failed',
+          message: error instanceof Error ? error.message : String(error)
         })
-        setSelectedRowNumbers(new Set())
-        return
-      }
-
-      setParsed(parsedResult)
-
-      const validationResult = validateOrderImport(parsedResult)
-      // Every row keeps its own id so it maps to one order in the database.
-      validationResult.rows = validationResult.rows.map((row) => ({ ...row, dbId: createId() }))
-      // The product image column points at a file on disk; copy it into the
-      // app's image folder before the rows are used.
-      await importProductImages(validationResult.rows, api)
-      validationResult.valid = validationResult.rows.every((row) => row.isValid)
-      setValidation(validationResult)
-
-      if (validationResult.valid) {
-        setSelectedRowNumbers(new Set(validationResult.rows.map((r) => r.rowNumber)))
-      } else {
-        setSelectedRowNumbers(new Set())
+      } finally {
+        setProcessing(false)
       }
     },
     [api]
@@ -116,6 +132,11 @@ export function useBulkOrders(api) {
       if (!selected) return
       setFile(selected)
       setFileName(selected.name)
+      // The old rows are dropped: the table belongs to the new file once it
+      // has been read.
+      setParsed({ headers: [], rows: [] })
+      setValidation(null)
+      setSelectedRowNumbers(new Set())
       processFile(selected)
     },
     [processFile]
@@ -218,6 +239,7 @@ export function useBulkOrders(api) {
     canDownload,
     editingRowNumber,
     savingEdit,
+    processing,
     handleTemplateDownload,
     handleFileChange,
     handleDrop,

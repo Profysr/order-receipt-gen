@@ -10,11 +10,14 @@ function message(error) {
  *
  * `exportOne(job)` returns the written file path or throws.
  * `onUpdate(job, update)` is called with the new status of each job.
+ * `options.signal` stops the run: no further job is started.
  */
-export async function exportRows(jobs, exportOne, onUpdate) {
+export async function exportRows(jobs, exportOne, onUpdate, options = {}) {
+  const { signal } = options
   const results = []
 
   for (let index = 0; index < jobs.length; index += 1) {
+    if (signal?.aborted) break
     const job = jobs[index]
     onUpdate?.(job, { status: 'exporting', index })
 
@@ -24,6 +27,12 @@ export async function exportRows(jobs, exportOne, onUpdate) {
       results.push(done)
       onUpdate?.(job, { status: 'succeeded', file, error: '', index })
     } catch (error) {
+      // The user stopped the download: the job did not fail, it was never
+      // finished, so it goes back to pending.
+      if (error?.name === 'AbortError') {
+        onUpdate?.(job, { status: 'pending', index })
+        break
+      }
       const failed = { ...job, status: 'failed', file: '', error: message(error), index }
       results.push(failed)
       onUpdate?.(job, { status: 'failed', file: '', error: message(error), index })

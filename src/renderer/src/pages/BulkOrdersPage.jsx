@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Button, Group, Modal, Paper, Stack, Text, ThemeIcon } from '@mantine/core'
+import { Button, Flex, Group, Loader, Modal, Paper, Stack, Text, ThemeIcon } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconCloudUpload, IconDownload, IconFileTypeXls } from '@tabler/icons-react'
 import OrderEditor from '../invoice/OrderEditor.jsx'
@@ -33,6 +33,7 @@ export default function BulkOrdersPage() {
     canDownload,
     editingRowNumber,
     savingEdit,
+    processing,
     handleTemplateDownload,
     handleFileChange,
     handleDrop,
@@ -53,6 +54,7 @@ export default function BulkOrdersPage() {
     failed,
     progress,
     directory,
+    busy: exportBusy,
     exportOrders,
     retryFailed
   } = useExport(window.orderApi)
@@ -197,7 +199,7 @@ export default function BulkOrdersPage() {
                         {fileName}
                       </Text>
                       <Text size="xs" c="dimmed">
-                        {formatFileSize(file.size)} • Ready for validation
+                        {formatFileSize(file.size)} • {processing ? 'Reading the file…' : 'Ready for validation'}
                       </Text>
                     </Stack>
                   </Group>
@@ -206,6 +208,7 @@ export default function BulkOrdersPage() {
                     size="xs"
                     variant="subtle"
                     color="red"
+                    disabled={processing}
                     onClick={handleRemoveFileWithReset}
                   >
                     Remove
@@ -220,11 +223,23 @@ export default function BulkOrdersPage() {
           </Stack>
         </Paper>
 
+        {/* Reading the file: the table is not ready yet. */}
+        {processing && (
+          <Paper withBorder radius="md" p="lg">
+            <Flex justify="center" align="center" gap="sm">
+              <Loader size="sm" />
+              <Text size="sm" c="dimmed">
+                Reading the file and preparing the table preview…
+              </Text>
+            </Flex>
+          </Paper>
+        )}
+
         {/* Validation */}
-        {validation && <ValidationPanel validation={validation} />}
+        {validation && !processing && <ValidationPanel validation={validation} />}
 
         {/* Preview */}
-        {validation && validation.rows.length > 0 && (
+        {validation && !processing && validation.rows.length > 0 && (
           <Stack gap="sm" style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
             <PreviewTable
               rows={validation.rows}
@@ -274,7 +289,7 @@ export default function BulkOrdersPage() {
                   size="sm"
                   leftSection={<IconDownload size={16} />}
                   onClick={handleDownloadSelected}
-                  disabled={!canDownload || exportStatus === 'exporting'}
+                  disabled={!canDownload || exportStatus === 'exporting' || exportBusy}
                   loading={exportStatus === 'exporting'}
                 >
                   Download Selected

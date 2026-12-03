@@ -11,6 +11,12 @@
   vertical-align: top;
 }
 
+/* Let the order contents table fill its column so it matches the width of
+   Order Details and More Details instead of shrinking to its content. */
+.order-preview .order-contents .a-keyvalue {
+  width: 100%;
+}
+
 .order-preview .order-contents .a-keyvalue td {
   vertical-align: top;
 }
