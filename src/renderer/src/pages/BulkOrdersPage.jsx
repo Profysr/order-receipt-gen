@@ -32,6 +32,7 @@ export default function BulkOrdersPage() {
     selectedValidRows,
     canDownload,
     editingRowNumber,
+    savingEdit,
     handleTemplateDownload,
     handleFileChange,
     handleDrop,
@@ -102,9 +103,9 @@ export default function BulkOrdersPage() {
     : null
 
   const handleEditModalSave = useCallback(
-    (values) => {
+    async (values) => {
       if (!editingRowNumber) return
-      handleEditSave(editingRowNumber, values)
+      await handleEditSave(editingRowNumber, values)
     },
     [editingRowNumber, handleEditSave]
   )
@@ -299,6 +300,7 @@ export default function BulkOrdersPage() {
               initialValues={editInitialValues}
               onAction={handleEditModalSave}
               action="save"
+              saving={savingEdit}
             />
           </div>
         )}

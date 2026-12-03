@@ -150,3 +150,97 @@ test('saving the same order id twice updates instead of duplicating', () => {
     assert.equal(order.items[0].product_name, 'Y')
   })
 })
+
+test('a batch links its orders and keeps them in order', () => {
+  withStore((db) => {
+    const first = db.saveOrder({ id: 'order-1', orderId: 'A' }, [])
+    const second = db.saveOrder({ id: 'order-2', orderId: 'B' }, [])
+
+    const batch = db.createBatch('BATCH-1', [first.id, second.id])
+
+    assert.equal(batch.batchNumber, 'BATCH-1')
+    assert.equal(batch.totalOrders, 2)
+    assert.equal(batch.status, 'pending')
+
+    const loaded = db.getBatch(batch.id)
+    assert.equal(loaded.orders.length, 2)
+    assert.deepEqual(
+      loaded.orders.map((order) => order.order_id),
+      ['A', 'B']
+    )
+  })
+})
+
+test('a batch without orders is refused', () => {
+  withStore((db) => {
+    assert.throws(() => db.createBatch('BATCH-1', []))
+    assert.throws(() => db.createBatch('', ['order-1']))
+  })
+})
+
+test('batches are listed newest first and can be searched', () => {
+  withStore((db) => {
+    const order = db.saveOrder({ id: 'order-1', orderId: 'A' }, [])
+    db.createBatch('BATCH-OLDER', [order.id])
+    db.createBatch('BATCH-NEWER', [order.id])
+
+    const all = db.listBatches({ page: 1, pageSize: 10 })
+    assert.equal(all.total, 2)
+    assert.deepEqual(
+      all.rows.map((row) => row.batchNumber),
+      ['BATCH-NEWER', 'BATCH-OLDER']
+    )
+
+    const found = db.listBatches({ search: 'older' })
+    assert.equal(found.total, 1)
+    assert.equal(found.rows[0].batchNumber, 'BATCH-OLDER')
+
+    const page = db.listBatches({ page: 2, pageSize: 1 })
+    assert.equal(page.rows.length, 1)
+    assert.equal(page.total, 2)
+  })
+})
+
+test('batch progress is stored and the batch keeps its orders', () => {
+  withStore((db) => {
+    const order = db.saveOrder({ id: 'order-1', orderId: 'A' }, [])
+    const batch = db.createBatch('BATCH-1', [order.id])
+
+    db.updateBatchProgress(batch.id, 'partially_failed', 3, 1)
+
+    const loaded = db.getBatch(batch.id)
+    assert.equal(loaded.status, 'partially_failed')
+    assert.equal(loaded.successfulExports, 3)
+    assert.equal(loaded.failedExports, 1)
+    assert.equal(loaded.orders.length, 1)
+  })
+})
+
+test('a retry links the orders it saved without duplicating the others', () => {
+  withStore((db) => {
+    const first = db.saveOrder({ id: 'order-1', orderId: 'A' }, [])
+    const second = db.saveOrder({ id: 'order-2', orderId: 'B' }, [])
+    const batch = db.createBatch('BATCH-1', [first.id])
+
+    db.linkBatchOrders(batch.id, [first.id, second.id])
+
+    const loaded = db.getBatch(batch.id)
+    assert.equal(loaded.totalOrders, 2)
+    assert.deepEqual(
+      loaded.orders.map((order) => order.order_id),
+      ['A', 'B']
+    )
+  })
+})
+
+test('deleting an order takes it out of its batch', () => {
+  withStore((db) => {
+    const order = db.saveOrder({ id: 'order-1', orderId: 'A' }, [])
+    const batch = db.createBatch('BATCH-1', [order.id])
+
+    db.deleteOrder(order.id)
+
+    const loaded = db.getBatch(batch.id)
+    assert.equal(loaded.orders.length, 0)
+  })
+})

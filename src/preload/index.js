@@ -14,6 +14,12 @@ contextBridge.exposeInMainWorld('orderApi', {
   pickExportFolder: () => ipcRenderer.invoke('image:pick-folder'),
   // Writes an exported preview image; picks a folder when none is given yet.
   exportImage: (payload) => ipcRenderer.invoke('image:export', payload),
+  // Export batches: one per download run of the bulk screen.
+  createBatch: (payload) => ipcRenderer.invoke('batch:create', payload),
+  linkBatchOrders: (payload) => ipcRenderer.invoke('batch:link-orders', payload),
+  listBatches: (options) => ipcRenderer.invoke('batch:list', options),
+  getBatch: (id) => ipcRenderer.invoke('batch:get', id),
+  updateBatchProgress: (payload) => ipcRenderer.invoke('batch:update-progress', payload),
   getSpreadsheetTemplate: () => ipcRenderer.invoke('spreadsheet:template'),
   parseSpreadsheet: (buffer) => ipcRenderer.invoke('spreadsheet:parse', { buffer })
 })

@@ -100,6 +100,13 @@ body {
   margin: 24px;
 }
 
+/* The history page stacks its tables: saved orders above, batches below. */
+.history-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* White card the form sits on. It is the scroll container, so the form
    scrolls inside the card instead of the whole workspace. The top padding
    belongs to the sticky header, otherwise content slides through the gap

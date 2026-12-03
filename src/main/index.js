@@ -263,6 +263,29 @@ function registerIpcHandlers() {
     images.removeMany(previous.filter((path) => !current.includes(path)))
     return { order: database.getOrder(saved.id) }
   })
+
+  // Export batches: one per download run of the bulk screen. The batch links
+  // the orders it wrote, so the previews can be written again from history.
+  ipcMain.handle('batch:create', (_event, payload) =>
+    database.createBatch(payload?.batchNumber, payload?.orderIds)
+  )
+
+  ipcMain.handle('batch:link-orders', (_event, payload) =>
+    database.linkBatchOrders(payload?.batchId, payload?.orderIds)
+  )
+
+  ipcMain.handle('batch:list', (_event, options) => database.listBatches(options))
+
+  ipcMain.handle('batch:get', (_event, batchId) => database.getBatch(batchId))
+
+  ipcMain.handle('batch:update-progress', (_event, payload) =>
+    database.updateBatchProgress(
+      payload?.batchId,
+      payload?.status,
+      payload?.successfulExports,
+      payload?.failedExports
+    )
+  )
 }
 
 app

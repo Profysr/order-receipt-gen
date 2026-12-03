@@ -85,6 +85,34 @@ const migrations = [
     sql: `
       UPDATE order_items SET product_image = NULL WHERE product_image LIKE 'data:%';
     `
+  },
+  {
+    // Export batches: one row per download run of the bulk screen. The batch
+    // links its orders; the orders stay the single source of truth.
+    version: 5,
+    sql: `
+      CREATE TABLE export_batches (
+        id TEXT PRIMARY KEY,
+        batch_number TEXT NOT NULL UNIQUE,
+        created_at TEXT NOT NULL,
+        total_orders INTEGER NOT NULL DEFAULT 0 CHECK (total_orders >= 0),
+        successful_exports INTEGER NOT NULL DEFAULT 0 CHECK (successful_exports >= 0),
+        failed_exports INTEGER NOT NULL DEFAULT 0 CHECK (failed_exports >= 0),
+        status TEXT NOT NULL DEFAULT 'pending'
+          CHECK (status IN ('pending', 'completed', 'partially_failed', 'failed'))
+      );
+
+      CREATE TABLE export_batch_orders (
+        id TEXT PRIMARY KEY,
+        batch_id TEXT NOT NULL REFERENCES export_batches(id) ON DELETE CASCADE,
+        order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+        sequence_number INTEGER NOT NULL CHECK (sequence_number >= 0),
+        UNIQUE (batch_id, order_id)
+      );
+
+      CREATE INDEX export_batches_created_at_idx ON export_batches(created_at DESC);
+      CREATE INDEX export_batch_orders_batch_id_idx ON export_batch_orders(batch_id);
+    `
   }
 ]
 
@@ -269,6 +297,151 @@ export function createDatabaseStore(dbPath) {
     deleteOrder(id) {
       const deleted = db.prepare('DELETE FROM orders WHERE id = ?').run(id).changes > 0
       return deleted
+    },
+
+    // One export batch: the run of the bulk screen that wrote the previews.
+    // The orders are linked, never copied.
+    createBatch(batchNumber, orderIds) {
+      const number = String(batchNumber ?? '').trim()
+      if (!number) throw new Error('Batch number is required')
+      const ids = [...new Set((orderIds || []).filter(Boolean))]
+      if (!ids.length) throw new Error('A batch needs at least one order')
+
+      const timestamp = now()
+      const id = randomUUID()
+      const insertLink = db.prepare(
+        'INSERT OR IGNORE INTO export_batch_orders(id, batch_id, order_id, sequence_number) VALUES (?, ?, ?, ?)'
+      )
+
+      db.exec('BEGIN')
+      try {
+        db.prepare(
+          `INSERT INTO export_batches
+             (id, batch_number, created_at, total_orders, successful_exports, failed_exports, status)
+           VALUES (?, ?, ?, ?, 0, 0, 'pending')`
+        ).run(id, number, timestamp, ids.length)
+        ids.forEach((orderId, index) => insertLink.run(randomUUID(), id, orderId, index))
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+
+      return {
+        id,
+        batchNumber: number,
+        createdAt: timestamp,
+        totalOrders: ids.length,
+        successfulExports: 0,
+        failedExports: 0,
+        status: 'pending'
+      }
+    },
+
+    // Adds orders to an existing batch. A retry of a failed run links the
+    // orders it managed to save without duplicating the ones already linked.
+    linkBatchOrders(batchId, orderIds) {
+      const id = String(batchId ?? '').trim()
+      if (!id) throw new Error('Batch id is required')
+      const ids = [...new Set((orderIds || []).filter(Boolean))]
+      if (!ids.length) return 0
+
+      const insertLink = db.prepare(
+        'INSERT OR IGNORE INTO export_batch_orders(id, batch_id, order_id, sequence_number) VALUES (?, ?, ?, ?)'
+      )
+      const nextSequence = db
+        .prepare('SELECT COALESCE(MAX(sequence_number), -1) + 1 AS next FROM export_batch_orders WHERE batch_id = ?')
+        .get(id).next
+
+      db.exec('BEGIN')
+      try {
+        ids.forEach((orderId, index) => insertLink.run(randomUUID(), id, orderId, nextSequence + index))
+        db.prepare(
+          'UPDATE export_batches SET total_orders = (SELECT COUNT(*) FROM export_batch_orders WHERE batch_id = ?) WHERE id = ?'
+        ).run(id, id)
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+
+      return ids.length
+    },
+
+    listBatches(options = {}) {
+      const { page = 1, pageSize = DEFAULT_PAGE_SIZE, search = '' } = options
+      const offset = (page - 1) * pageSize
+      const term = String(search ?? '').trim()
+      // The pattern is always bound: node:sqlite rejects a named parameter the
+      // statement does not use, so the search clause cannot be dropped.
+      const pattern = term ? `%${term}%` : null
+      const where = 'WHERE (@pattern IS NULL OR batch_number LIKE @pattern)'
+
+      const total = db.prepare(`SELECT COUNT(*) AS count FROM export_batches ${where}`).get({ pattern }).count
+      const rows = db
+        .prepare(
+          `SELECT * FROM export_batches ${where} ORDER BY created_at DESC LIMIT @pageSize OFFSET @offset`
+        )
+        .all({ pattern, pageSize, offset })
+
+      return {
+        rows: rows.map((row) => ({
+          id: row.id,
+          batchNumber: row.batch_number,
+          createdAt: row.created_at,
+          totalOrders: row.total_orders,
+          successfulExports: row.successful_exports,
+          failedExports: row.failed_exports,
+          status: row.status
+        })),
+        total
+      }
+    },
+
+    // The batch with its orders, in the order they were exported. The orders
+    // carry their items so the previews can be written again.
+    getBatch(batchId) {
+      const id = String(batchId ?? '').trim()
+      const batch = db.prepare('SELECT * FROM export_batches WHERE id = ?').get(id)
+      if (!batch) return null
+
+      const links = db
+        .prepare('SELECT order_id FROM export_batch_orders WHERE batch_id = ? ORDER BY sequence_number ASC')
+        .all(id)
+      const orders = links
+        .map((link) => db.prepare('SELECT * FROM orders WHERE id = ?').get(link.order_id))
+        .filter(Boolean)
+        .map((order) => ({
+          ...order,
+          items: db
+            .prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY position')
+            .all(order.id)
+        }))
+
+      return {
+        id: batch.id,
+        batchNumber: batch.batch_number,
+        createdAt: batch.created_at,
+        totalOrders: batch.total_orders,
+        successfulExports: batch.successful_exports,
+        failedExports: batch.failed_exports,
+        status: batch.status,
+        orders
+      }
+    },
+
+    updateBatchProgress(batchId, status, successfulExports, failedExports) {
+      const id = String(batchId ?? '').trim()
+      if (!id) throw new Error('Batch id is required')
+      if (!['pending', 'completed', 'partially_failed', 'failed'].includes(status)) {
+        throw new Error('Invalid batch status')
+      }
+      db.prepare(
+        `UPDATE export_batches
+            SET status = ?, successful_exports = ?, failed_exports = ?
+          WHERE id = ?`
+      ).run(status, successfulExports, failedExports, id)
+      return true
     },
 
     close() {

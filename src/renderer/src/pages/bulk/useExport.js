@@ -3,10 +3,12 @@
 import { useCallback, useRef, useState } from 'react'
 import { notifications } from '@mantine/notifications'
 import { exportFileName, exportOrderImage } from '../../invoice/exportImage.jsx'
-import { exportRows, failedJobs } from './exportRunner.js'
+import { failedJobs } from './exportRunner.js'
+import { runBatchExport } from './runBatch.js'
 
 export function useExport(api) {
   const jobsRef = useRef([])
+  const batchRef = useRef(null)
   const [queue, setQueue] = useState([])
   const [status, setStatus] = useState('idle') // idle | exporting | done
   const [current, setCurrent] = useState(0)
@@ -31,20 +33,43 @@ export function useExport(api) {
   )
 
   const run = useCallback(
-    async (jobs, target) => {
-      await exportRows(
+    async (jobs, target, batchId = null) => {
+      const result = await runBatchExport({
+        api,
         jobs,
-        (job) => exportOne(job, target),
-        (job, update) => {
+        exportOne: (job) => exportOne(job, target),
+        onUpdate: (job, update) => {
           const index = jobsRef.current.findIndex((item) => item.rowNumber === job.rowNumber)
           if (index >= 0) jobsRef.current[index] = { ...jobsRef.current[index], ...update }
-          if (update.status === 'exporting') setCurrent(update.index + 1)
+          if (update.status === 'exporting' && index >= 0) setCurrent(index + 1)
           publish()
-        }
-      )
+        },
+        batchId
+      })
+
+      if (result.batchId) {
+        batchRef.current = { id: result.batchId, number: result.batchNumber }
+      }
+      return result
     },
-    [exportOne, publish]
+    [api, exportOne, publish]
   )
+
+  // The batch counts what the whole run did, so a retry updates the same
+  // batch instead of counting only the retried rows.
+  const updateBatchProgress = useCallback(async () => {
+    const batch = batchRef.current
+    if (!batch?.id) return
+    const succeeded = jobsRef.current.filter((job) => job.status === 'succeeded').length
+    const failed = jobsRef.current.filter((job) => job.status === 'failed').length
+    const batchStatus = failed === 0 ? 'completed' : succeeded === 0 ? 'failed' : 'partially_failed'
+    await api.updateBatchProgress({
+      batchId: batch.id,
+      status: batchStatus,
+      successfulExports: succeeded,
+      failedExports: failed
+    })
+  }, [api])
 
   /**
    * Export the given validation rows: pick the folder, then export one by one.
@@ -60,6 +85,7 @@ export function useExport(api) {
         rowNumber: row.rowNumber,
         trackingId: row.entry?.trackingId || '',
         entry: row.entry,
+        dbId: row.dbId,
         status: 'pending',
         file: '',
         error: ''
@@ -67,9 +93,18 @@ export function useExport(api) {
       publish()
       setCurrent(0)
       setStatus('exporting')
+      batchRef.current = null
 
+      let result = null
       try {
-        await run(jobsRef.current, picked.directory)
+        result = await run(jobsRef.current, picked.directory)
+        await updateBatchProgress()
+      } catch (error) {
+        notifications.show({
+          color: 'red',
+          title: 'Export failed',
+          message: error instanceof Error ? error.message : String(error)
+        })
       } finally {
         setStatus('done')
       }
@@ -83,8 +118,10 @@ export function useExport(api) {
           ? `${saved} of ${jobsRef.current.length} saved to ${picked.directory}`
           : `${saved} images saved to ${picked.directory}`
       })
+
+      return result
     },
-    [api, publish, run]
+    [api, publish, run, updateBatchProgress]
   )
 
   /**
@@ -96,7 +133,14 @@ export function useExport(api) {
 
     setStatus('exporting')
     try {
-      await run(failed, directory)
+      await run(failed, directory, batchRef.current?.id || null)
+      await updateBatchProgress()
+    } catch (error) {
+      notifications.show({
+        color: 'red',
+        title: 'Export failed',
+        message: error instanceof Error ? error.message : String(error)
+      })
     } finally {
       setStatus('done')
     }
@@ -109,7 +153,7 @@ export function useExport(api) {
         ? `${stillFailed} of ${failed.length} still failed`
         : `${failed.length} images saved to ${directory}`
     })
-  }, [directory, run])
+  }, [directory, run, updateBatchProgress])
 
   const succeeded = queue.filter((job) => job.status === 'succeeded').length
   const failed = queue.filter((job) => job.status === 'failed').length
