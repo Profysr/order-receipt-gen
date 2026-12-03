@@ -219,13 +219,11 @@ export function formatOrderIdInput(value) {
   return groupOrderIdDigits(digits.slice(0, ORDER_ID_DIGITS))
 }
 
-// Groups 10 SKU characters as 2-4-4. The dash follows a finished group, so
-// typing VY shows VY- right away.
+// Groups 10 SKU characters as 2-4-4. Like the order ID, a dash only sits
+// between two groups, so deleting a character takes its dash with it.
 function groupSkuChars(chars) {
-  if (chars.length <= 2) return chars.length === 2 ? `${chars}-` : chars
-  if (chars.length <= 6) {
-    return `${chars.slice(0, 2)}-${chars.slice(2)}${chars.length === 6 ? '-' : ''}`
-  }
+  if (chars.length <= 2) return chars
+  if (chars.length <= 6) return `${chars.slice(0, 2)}-${chars.slice(2)}`
   return `${chars.slice(0, 2)}-${chars.slice(2, 6)}-${chars.slice(6)}`
 }
 

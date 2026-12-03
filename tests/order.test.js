@@ -97,9 +97,9 @@ test('formatSku groups a SKU as 2-4-4 in the preview', () => {
 
 test('formatSkuInput groups the SKU as it is typed', () => {
   assert.equal(formatSkuInput('V'), 'V')
-  assert.equal(formatSkuInput('VY'), 'VY-')
+  assert.equal(formatSkuInput('VY'), 'VY')
   assert.equal(formatSkuInput('VYN'), 'VY-N')
-  assert.equal(formatSkuInput('VYNQQG'), 'VY-NQQG-')
+  assert.equal(formatSkuInput('VYNQQG'), 'VY-NQQG')
   assert.equal(formatSkuInput('VYNQQG83TI'), 'VY-NQQG-83TI')
   // More than 10 characters is not ours to keep.
   assert.equal(formatSkuInput('VYNQQG83TIX'), 'VY-NQQG-83TI')
