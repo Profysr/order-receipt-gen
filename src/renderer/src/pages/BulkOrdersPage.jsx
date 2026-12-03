@@ -1,12 +1,12 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Button, Group, Modal, Paper, Stack, Text, ThemeIcon } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconCloudUpload, IconDownload, IconFileTypeXls } from '@tabler/icons-react'
 import OrderEditor from '../invoice/OrderEditor.jsx'
-import OrderPreview from '../invoice/OrderPreview.jsx'
-import { exportFileName, exportOrderImage } from '../invoice/exportImage.jsx'
 import { createEmptyDraft, createEmptyItem } from '../../../shared/order.js'
 import { useBulkOrders } from './bulk/useBulkOrders.js'
+import { useExport } from './bulk/useExport.js'
+import { ExportProgress } from './bulk/ExportProgress.jsx'
 import { PreviewTable } from './bulk/PreviewTable.jsx'
 import { ValidationPanel } from './bulk/ValidationPanel.jsx'
 
@@ -32,7 +32,6 @@ export default function BulkOrdersPage() {
     selectedValidRows,
     canDownload,
     editingRowNumber,
-    previewOrders,
     handleTemplateDownload,
     handleFileChange,
     handleDrop,
@@ -41,51 +40,37 @@ export default function BulkOrdersPage() {
     handleToggleAll,
     handleEditStart,
     handleEditSave,
-    handleEditCancel,
-    handleDownloadSelected,
-    handlePreviewClose
+    handleEditCancel
   } = useBulkOrders(window.orderApi)
 
+  const {
+    status: exportStatus,
+    queue,
+    current,
+    total: exportTotal,
+    succeeded,
+    failed,
+    progress,
+    directory,
+    exportOrders,
+    retryFailed
+  } = useExport(window.orderApi)
+
   const fileInputRef = useRef(null)
-  const [exporting, setExporting] = useState(false)
+  const progressRef = useRef(null)
+
+  // The progress panel is the focus once the export runs.
+  useEffect(() => {
+    if (exportStatus !== 'exporting') return
+    progressRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [exportStatus])
 
   // Sequential on purpose: one preview is rendered, captured and written at a
-  // time, and the first save picks the folder that the rest reuse.
-  const handleExportImages = useCallback(async () => {
-    if (!previewOrders?.length || exporting) return
-    setExporting(true)
-    try {
-      let directory
-      let saved = 0
-      for (const order of previewOrders) {
-        const blob = await exportOrderImage(order)
-        const result = await window.orderApi.exportImage({
-          bytes: new Uint8Array(await blob.arrayBuffer()),
-          name: exportFileName(order),
-          directory
-        })
-        if (result.canceled) break
-        directory = result.directory
-        saved += 1
-      }
-      if (saved > 0) {
-        notifications.show({
-          color: 'green',
-          title: 'Images exported',
-          message: `Saved ${saved} of ${previewOrders.length} to ${directory}`
-        })
-        handlePreviewClose()
-      }
-    } catch (error) {
-      notifications.show({
-        color: 'red',
-        title: 'Export failed',
-        message: error instanceof Error ? error.message : String(error)
-      })
-    } finally {
-      setExporting(false)
-    }
-  }, [previewOrders, exporting, handlePreviewClose])
+  // time, and the folder is picked before the first one.
+  const handleDownloadSelected = useCallback(() => {
+    if (!canDownload) return
+    exportOrders(selectedValidRows)
+  }, [canDownload, exportOrders, selectedValidRows])
 
   const handleRemoveFileWithReset = useCallback(() => {
     handleRemoveFile()
@@ -249,6 +234,23 @@ export default function BulkOrdersPage() {
           </Stack>
         )}
 
+        {/* Export progress */}
+        {exportTotal > 0 && (
+          <div ref={progressRef}>
+            <ExportProgress
+              status={exportStatus}
+              queue={queue}
+              current={current}
+              total={exportTotal}
+              succeeded={succeeded}
+              failed={failed}
+              progress={progress}
+              directory={directory}
+              onRetry={retryFailed}
+            />
+          </div>
+        )}
+
         {/* Download actions */}
         {validRows.length > 0 && (
           <Paper withBorder radius="md" p="sm">
@@ -271,7 +273,8 @@ export default function BulkOrdersPage() {
                   size="sm"
                   leftSection={<IconDownload size={16} />}
                   onClick={handleDownloadSelected}
-                  disabled={!canDownload}
+                  disabled={!canDownload || exportStatus === 'exporting'}
+                  loading={exportStatus === 'exporting'}
                 >
                   Download Selected
                 </Button>
@@ -299,38 +302,6 @@ export default function BulkOrdersPage() {
             />
           </div>
         )}
-      </Modal>
-
-      {/* Preview modal: shows the orders picked for download. */}
-      <Modal
-        opened={Boolean(previewOrders)}
-        onClose={handlePreviewClose}
-        title="Order preview"
-        size="90vw"
-        yOffset="2dvh"
-        xOffset="5vw"
-        padding={0}
-      >
-        <Stack gap="md">
-          {previewOrders?.map((order, index) => (
-            <OrderPreview key={index} order={order} />
-          ))}
-          <Group
-            justify="flex-end"
-            p="md"
-            style={{ borderTop: '1px solid var(--app-border)' }}
-          >
-            <Button
-              size="sm"
-              loading={exporting}
-              leftSection={<IconDownload size={16} />}
-              onClick={handleExportImages}
-            >
-              Save {previewOrders?.length ?? 0}{' '}
-              {(previewOrders?.length ?? 0) === 1 ? 'image' : 'images'}
-            </Button>
-          </Group>
-        </Stack>
       </Modal>
     </Paper>
   )

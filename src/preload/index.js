@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('orderApi', {
   readImage: (path) => ipcRenderer.invoke('image:read', path),
   // Reads an image file from disk for the bulk product-image column.
   readLocalImage: (path) => ipcRenderer.invoke('image:read-local', path),
+  // Picks the folder the exported previews are written to.
+  pickExportFolder: () => ipcRenderer.invoke('image:pick-folder'),
   // Writes an exported preview image; picks a folder when none is given yet.
   exportImage: (payload) => ipcRenderer.invoke('image:export', payload),
   getSpreadsheetTemplate: () => ipcRenderer.invoke('spreadsheet:template'),

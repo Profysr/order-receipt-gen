@@ -18,7 +18,6 @@ export function useBulkOrders(api) {
   const [validation, setValidation] = useState(null) // null | { valid, errors, rows: [...] }
   const [selectedRowNumbers, setSelectedRowNumbers] = useState(new Set())
   const [editingRowNumber, setEditingRowNumber] = useState(null)
-  const [previewOrders, setPreviewOrders] = useState(null)
 
   const validRows = validation ? validation.rows.filter((r) => r.isValid) : []
   const selectedValidRows = validRows.filter((r) => selectedRowNumbers.has(r.rowNumber))
@@ -177,17 +176,6 @@ export function useBulkOrders(api) {
     setEditingRowNumber(null)
   }, [])
 
-  // Hands the selected rows to the preview modal. The image capture itself is
-  // built in a later cycle; for now this only proves the wiring.
-  const handleDownloadSelected = useCallback(() => {
-    if (!canDownload) return
-    setPreviewOrders(selectedValidRows.map((r) => r.entry))
-  }, [canDownload, selectedValidRows])
-
-  const handlePreviewClose = useCallback(() => {
-    setPreviewOrders(null)
-  }, [])
-
   return {
     file,
     fileName,
@@ -199,7 +187,6 @@ export function useBulkOrders(api) {
     selectedValidRows,
     canDownload,
     editingRowNumber,
-    previewOrders,
     handleTemplateDownload,
     handleFileChange,
     handleDrop,
@@ -208,8 +195,6 @@ export function useBulkOrders(api) {
     handleToggleAll,
     handleEditStart,
     handleEditSave,
-    handleEditCancel,
-    handleDownloadSelected,
-    handlePreviewClose
+    handleEditCancel
   }
 }
