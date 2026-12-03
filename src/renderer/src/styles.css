@@ -151,7 +151,6 @@ body {
 
 .app-sidebar[data-collapsed='true'] .app-nav-link {
   justify-content: center;
-  padding-inline: 0;
 }
 
 /* ---- Order form sections ----

@@ -13,7 +13,8 @@ import {
   Table,
   Text,
   TextInput,
-  Tooltip
+  Tooltip,
+  Loader
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle, IconDownload, IconEye, IconPencil, IconRefresh, IconSearch /*, IconTrash */ } from '@tabler/icons-react'
@@ -42,6 +43,8 @@ function SavedOrdersPage({ onEdit }) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(ROWS_PER_PAGE_DEFAULT)
   const [working, setWorking] = useState(false)
+  // id of the order whose download is in flight, so only that row's icon swaps to a loader.
+  const [downloadingId, setDownloadingId] = useState(null)
   const [viewing, setViewing] = useState(null)
   const [debouncedSearch, , { flush }] = useDebouncedValue(search, 250)
 
@@ -104,18 +107,23 @@ function SavedOrdersPage({ onEdit }) {
   })
 
   const handleDownload = guard(async (row) => {
-    const draft = orderToDraft(row)
-    const blob = await exportOrderImage(draft)
-    const result = await window.orderApi.exportImage({
-      bytes: new Uint8Array(await blob.arrayBuffer()),
-      name: exportFileName(draft)
-    })
-    if (result.canceled) return
-    notifications.show({
-      color: 'green',
-      title: 'Image saved',
-      message: result.path
-    })
+    setDownloadingId(row.id)
+    try {
+      const draft = orderToDraft(row)
+      const blob = await exportOrderImage(draft)
+      const result = await window.orderApi.exportImage({
+        bytes: new Uint8Array(await blob.arrayBuffer()),
+        name: exportFileName(draft)
+      })
+      if (result.canceled) return
+      notifications.show({
+        color: 'green',
+        title: 'Image saved',
+        message: result.path
+      })
+    } finally {
+      setDownloadingId(null)
+    }
   })
 
   // Delete disabled — commented out so it can be reverted.
@@ -278,7 +286,11 @@ function SavedOrdersPage({ onEdit }) {
                           disabled={working}
                           onClick={() => handleDownload(order)}
                         >
-                          <IconDownload size={16} stroke={1.5} />
+                          {downloadingId === order.id ? (
+                            <Loader size={14} />
+                          ) : (
+                            <IconDownload size={16} stroke={1.5} />
+                          )}
                         </ActionIcon>
                       </Tooltip>
                       {/* Delete disabled — commented out so it can be reverted.

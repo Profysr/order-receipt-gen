@@ -15,7 +15,8 @@ import {
   Table,
   Text,
   TextInput,
-  Tooltip
+  Tooltip,
+  Loader
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle, IconDownload, IconEye, IconRefresh, IconSearch /*, IconTrash */ } from '@tabler/icons-react'
@@ -49,6 +50,9 @@ function BatchHistoryPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(ROWS_PER_PAGE_DEFAULT)
   const [working, setWorking] = useState(false)
+  // id of the batch/order whose download is in flight, so only that icon swaps to a loader.
+  const [downloadingBatchId, setDownloadingBatchId] = useState(null)
+  const [downloadingOrderId, setDownloadingOrderId] = useState(null)
   const [viewing, setViewing] = useState(null)
   const [debouncedSearch, , { flush }] = useDebouncedValue(search, 250)
 
@@ -136,28 +140,38 @@ function BatchHistoryPage() {
 
   // Downloads the complete batch again: every preview is written again.
   const handleDownloadBatch = guard(async (row) => {
-    const picked = await window.orderApi.pickExportFolder()
-    if (!picked || picked.canceled || !picked.directory) return
+    setDownloadingBatchId(row.id)
+    try {
+      const picked = await window.orderApi.pickExportFolder()
+      if (!picked || picked.canceled || !picked.directory) return
 
-    const batch = await window.orderApi.getBatch(row.id)
-    if (!batch) throw new Error('The batch could not be read.')
+      const batch = await window.orderApi.getBatch(row.id)
+      if (!batch) throw new Error('The batch could not be read.')
 
-    let saved = 0
-    for (const order of batch.orders) {
-      await writePreview(order, picked.directory)
-      saved += 1
+      let saved = 0
+      for (const order of batch.orders) {
+        await writePreview(order, picked.directory)
+        saved += 1
+      }
+
+      notifications.show({
+        color: 'green',
+        title: 'Batch downloaded',
+        message: `${saved} previews saved to ${picked.directory}`
+      })
+    } finally {
+      setDownloadingBatchId(null)
     }
-
-    notifications.show({
-      color: 'green',
-      title: 'Batch downloaded',
-      message: `${saved} previews saved to ${picked.directory}`
-    })
   })
 
   const handleDownloadOrder = guard(async (order) => {
-    const path = await writePreview(order, '')
-    notifications.show({ color: 'green', title: 'Preview saved', message: path })
+    setDownloadingOrderId(order.id)
+    try {
+      const path = await writePreview(order, '')
+      notifications.show({ color: 'green', title: 'Preview saved', message: path })
+    } finally {
+      setDownloadingOrderId(null)
+    }
   })
 
   if (loadError) {
@@ -298,7 +312,11 @@ function BatchHistoryPage() {
                             disabled={working || !batch.totalOrders}
                             onClick={() => handleDownloadBatch(batch)}
                           >
-                            <IconDownload size={16} stroke={1.5} />
+                            {downloadingBatchId === batch.id ? (
+                              <Loader size={14} />
+                            ) : (
+                              <IconDownload size={16} stroke={1.5} />
+                            )}
                           </ActionIcon>
                         </Tooltip>
                         {/* Delete disabled — commented out so it can be reverted.
@@ -387,7 +405,11 @@ function BatchHistoryPage() {
                             disabled={working}
                             onClick={() => handleDownloadOrder(order)}
                           >
-                            <IconDownload size={16} stroke={1.5} />
+                            {downloadingOrderId === order.id ? (
+                              <Loader size={14} />
+                            ) : (
+                              <IconDownload size={16} stroke={1.5} />
+                            )}
                           </ActionIcon>
                         </Tooltip>
                       </Group>
