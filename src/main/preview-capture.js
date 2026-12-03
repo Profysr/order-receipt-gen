@@ -15,6 +15,9 @@ import {
 const RENDER_CHANNEL = 'preview:render'
 const READY_CHANNEL = 'preview:ready'
 
+// Chromium cannot photograph a surface taller than this.
+const MAX_BITMAP_HEIGHT = 16384
+
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // A preview that never reports back must not hang the export forever.
@@ -28,7 +31,6 @@ function withTimeout(promise, ms, message) {
 
 export function createPreviewCapture({ preloadPath, pagePath, rendererUrl }) {
   let previewWindow = null
-  let windowReady = null
   let pending = null
   let requestId = 0
   // The window renders one preview at a time, so the captures queue up.
@@ -44,7 +46,7 @@ export function createPreviewCapture({ preloadPath, pagePath, rendererUrl }) {
   function createWindow() {
     const window = new BrowserWindow({
       show: false,
-      width: 800,
+      width: PREVIEW_WIDTH,
       height: 600,
       skipTaskbar: true,
       webPreferences: {
@@ -69,47 +71,12 @@ export function createPreviewCapture({ preloadPath, pagePath, rendererUrl }) {
     window.webContents.on('render-process-gone', () => {
       failPending(new Error('The preview window stopped working.'))
       previewWindow = null
-      windowReady = null
     })
 
     if (rendererUrl) window.loadURL(`${rendererUrl}/preview.html`)
     else window.loadFile(pagePath)
 
     return window
-  }
-
-  /**
-   * Zoom the window so the layout stays at PREVIEW_WIDTH CSS pixels while
-   * the captured bitmap comes out at PREVIEW_WIDTH * scale device pixels.
-   */
-  async function setupWindow(window) {
-    const ratio = await window.webContents.executeJavaScript('window.devicePixelRatio')
-    const geometry = captureGeometry({
-      cssWidth: PREVIEW_WIDTH,
-      devicePixelRatio: ratio
-    })
-    window.webContents.setZoomFactor(geometry.zoom)
-    window.setContentSize(geometry.windowWidth, 600)
-    await waitForPaint(window)
-    return ratio
-  }
-
-  async function ensureWindow() {
-    if (previewWindow && !previewWindow.isDestroyed()) return previewWindow
-    previewWindow = createWindow()
-    windowReady = new Promise((resolve, reject) => {
-      previewWindow.webContents.once('did-finish-load', resolve)
-      previewWindow.webContents.once('did-fail-load', (_event, code, description) =>
-        reject(new Error(description || `The preview page failed to load (${code}).`))
-      )
-    })
-    await withTimeout(
-      windowReady,
-      30000,
-      'The preview page did not load.'
-    )
-    windowReady = null
-    return previewWindow
   }
 
   /**
@@ -131,17 +98,17 @@ export function createPreviewCapture({ preloadPath, pagePath, rendererUrl }) {
    */
   async function waitForViewport(window, cssWidth, cssHeight) {
     for (let attempt = 0; attempt < 40; attempt += 1) {
-      const size = await window.webContents.executeJavaScript(
-        '({ width: window.innerWidth, height: window.innerHeight })'
-      )
-      if (size.width >= cssWidth && size.height >= cssHeight) return
+      const size = await window.webContents
+        .executeJavaScript('({ width: window.innerWidth, height: window.innerHeight })')
+        .catch(() => null)
+      if (size && size.width >= cssWidth && size.height >= cssHeight) return
       await delay(25)
     }
+    throw new Error('The preview window could not be sized to fit the preview.')
   }
 
   async function captureNow(order) {
     const window = await ensureWindow()
-    const ratio = await window.webContents.executeJavaScript('window.devicePixelRatio')
 
     const id = ++requestId
     const rendered = new Promise((resolve, reject) => {
@@ -155,18 +122,22 @@ export function createPreviewCapture({ preloadPath, pagePath, rendererUrl }) {
       'The preview could not be rendered.'
     )
 
+    const cssWidth = info.width || PREVIEW_WIDTH
+    const cssHeight = info.height
     const geometry = captureGeometry({
-      cssWidth: info.width || PREVIEW_WIDTH,
-      cssHeight: info.height,
-      devicePixelRatio: ratio
+      cssWidth,
+      cssHeight,
+      devicePixelRatio: info.devicePixelRatio
     })
+    if (geometry.bitmapHeight > MAX_BITMAP_HEIGHT) {
+      throw new Error('This order preview is too tall to export.')
+    }
     window.setContentSize(geometry.windowWidth, geometry.windowHeight)
-    await waitForViewport(window, info.width || PREVIEW_WIDTH, info.height)
+    await waitForViewport(window, cssWidth, cssHeight)
     await waitForPaint(window)
 
     const image = await window.webContents.capturePage()
-    // The window is a little larger than the preview, so the extra pixels
-    // are cut off: the exported image is exactly the preview.
+    // The window is a little larger than the preview, so the extra pixels are cut off: the exported image is exactly the preview.
     const cropped = image.crop({
       x: 0,
       y: 0,
@@ -174,6 +145,22 @@ export function createPreviewCapture({ preloadPath, pagePath, rendererUrl }) {
       height: geometry.bitmapHeight
     })
     return cropped.toJPEG(PREVIEW_JPEG_QUALITY)
+  }
+
+  async function ensureWindow() {
+    if (previewWindow && !previewWindow.isDestroyed()) return previewWindow
+    previewWindow = createWindow()
+    const loaded = new Promise((resolve, reject) => {
+      previewWindow.webContents.once('did-finish-load', resolve)
+      previewWindow.webContents.once('did-fail-load', (_event, code, description) =>
+        reject(new Error(description || `The preview page failed to load (${code}).`))
+      )
+    })
+    await withTimeout(loaded, 30000, 'The preview page did not load.')
+    // Chromium remembers the zoom per origin, and this window shares its origin with the app window: a zoom here would zoom the app as well. The reset has to happen after the load, and it clears the remembered value for the next start.
+    previewWindow.webContents.setZoomFactor(1)
+    await waitForPaint(previewWindow)
+    return previewWindow
   }
 
   /**
@@ -190,6 +177,8 @@ export function createPreviewCapture({ preloadPath, pagePath, rendererUrl }) {
   }
 
   function close() {
+    // A capture that is still running must not wait for a window that is gone.
+    failPending(new Error('The preview window was closed.'))
     if (previewWindow && !previewWindow.isDestroyed()) previewWindow.destroy()
     previewWindow = null
   }
