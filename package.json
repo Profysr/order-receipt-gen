@@ -1,6 +1,6 @@
 {
   "name": "arp",
-  "version": "1.2.0",
+  "version": "1.1.0",
   "description": "Amazon order preview generator with PNG/JPEG download",
   "main": "./out/main/index.js",
   "type": "module",
@@ -18,7 +18,8 @@
     "win": {
       "target": [
         "nsis"
-      ]
+      ],
+      "artifactName": "Amz.Order.Preview.Setup.${version}.exe"
     },
     "nsis": {
       "oneClick": false,
@@ -50,7 +51,6 @@
     "@tabler/icons-react": "^3.52.0",
     "electron-updater": "^6.8.11",
     "exceljs": "^4.4.0",
-    "html-to-image": "^1.11.13",
     "sqlite": "^5.1.1"
   },
   "devDependencies": {
