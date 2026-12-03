@@ -34,9 +34,9 @@ $env:AMZ_APP_SMOKE_TEST='1'; npx electron .
 
 1. **Bump the version** in `package.json` (semver, e.g. `1.0.1`). This is what shows in the app and names the release.
 2. **Build:** `npm run build` — compiles the main and renderer processes into `out/`.
-3. **Bundle:** `npm run dist` — builds, then runs `electron-builder --win nsis portable`. Outputs the NSIS installer and a portable `.exe` under `release/`.
+3. **Bundle:** `npm run dist` — builds, then runs `electron-builder --win nsis`. Outputs the NSIS installer under `release/` (plus the block map and `latest.yml` used by the auto-updater). The portable target is disabled to keep bundling fast.
 4. **Publish to GitHub:** set `GH_TOKEN` (a personal access token with `repo` scope) and run `npm run dist`. The `publish` block in `package.json` (provider `github`, owner `Profysr`, repo `order-receipt-gen`) creates the GitHub release and uploads the artifacts. To publish without rebuilding, run `npx electron-builder publish` directly.
-5. **Artifacts:** NSIS installer + portable executable under `release/`. Attach them to the release manually if you publish outside the automated flow.
+5. **Artifacts:** NSIS installer (+ block map and `latest.yml` for the auto-updater) under `release/`. Attach them to the release manually if you publish outside the automated flow.
 
 Notes: bundling targets Windows only (`nsis` + `portable`). Unsigned installers will trigger Windows SmartScreen warnings — get a code-signing certificate if you want trusted installs for end users.
 
