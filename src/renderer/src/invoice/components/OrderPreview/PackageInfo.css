@@ -12,6 +12,12 @@
   vertical-align: top;
 }
 
+/* Let the package product table fill its column so it matches the width of the
+   shipping details above instead of shrinking to its content. */
+.order-preview .package-info .a-keyvalue {
+  width: 100%;
+}
+
 .order-preview .package-info .a-keyvalue td {
   vertical-align: top;
 }
