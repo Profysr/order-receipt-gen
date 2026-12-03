@@ -18,6 +18,7 @@ import {
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle, IconDownload, IconEye, IconPencil, IconRefresh, IconSearch /*, IconTrash */ } from '@tabler/icons-react'
 import { formatMoney, orderToDraft } from '../../../../shared/order.js'
+import { exportFileName, exportOrderImage } from '../../invoice/exportImage.jsx'
 import OrderPreview from '../../invoice/OrderPreview.jsx'
 import './SavedOrdersPage.css'
 
@@ -102,14 +103,20 @@ function SavedOrdersPage({ onEdit }) {
     onEdit(row)
   })
 
-  // TODO: wire this to the PNG/JPEG export once the export endpoint lands.
-  const handleDownload = (order) => {
-    notifications.show({
-      color: 'blue',
-      title: 'Download not ready',
-      message: `Image export for ${order.order_id} is not wired up yet.`
+  const handleDownload = guard(async (row) => {
+    const draft = orderToDraft(row)
+    const blob = await exportOrderImage(draft)
+    const result = await window.orderApi.exportImage({
+      bytes: new Uint8Array(await blob.arrayBuffer()),
+      name: exportFileName(draft)
     })
-  }
+    if (result.canceled) return
+    notifications.show({
+      color: 'green',
+      title: 'Image saved',
+      message: result.path
+    })
+  })
 
   // Delete disabled — commented out so it can be reverted.
   /*  const handleDelete = guard(async (row) => {

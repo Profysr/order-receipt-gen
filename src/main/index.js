@@ -1,7 +1,8 @@
-import { app, BrowserWindow, ipcMain, protocol } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join } from 'node:path'
 import { createDatabaseStore, initializeUserData } from './database.js'
 import { createImageStore } from './images.js'
+import { writeExportedImage } from './export-image.js'
 import { imageMimeType } from '../shared/image-rules.js'
 import { buildTemplateBuffer, parseSpreadsheet } from './spreadsheet.js'
 
@@ -73,7 +74,8 @@ function createWindow() {
             const blob = await new Promise((resolve) =>
               canvas.toBlob(resolve, 'image/webp', 0.82)
             )
-            const uploaded = await api.saveImage(new Uint8Array(await blob.arrayBuffer()))
+            const webpBytes = new Uint8Array(await blob.arrayBuffer())
+            const uploaded = await api.saveImage(webpBytes)
 
             const saved = await api.saveOrder({
               order: {
@@ -109,6 +111,8 @@ function createWindow() {
 
             const list = await api.listOrders({ page: 1, pageSize: 10 })
             const fetched = await api.getOrder('smoke-order-1')
+            // The export path: read the stored bytes back over IPC.
+            const reread = await api.readImage(uploaded.path)
             const deleted = await api.deleteOrder('smoke-order-1')
             const afterDelete = await api.listOrders({ page: 1, pageSize: 10 })
 
@@ -124,6 +128,7 @@ function createWindow() {
               savedImage: saved.order.items[0].product_image,
               uploadedPath: uploaded.path,
               webpEncoded: blob.type === 'image/webp',
+              imageReadOk: reread.length === webpBytes.length && reread[0] === webpBytes[0],
               listCount: list.rows.length,
               total: list.total,
               fetchedCustomer: fetched.customer_name,
@@ -142,6 +147,7 @@ function createWindow() {
             result.savedSubtotal === 6799 &&
             result.savedImage === result.uploadedPath &&
             result.webpEncoded === true &&
+            result.imageReadOk === true &&
             result.fetchedCustomer === 'Smoke Buyer' &&
             result.fetchedItemUnitPrice === 2500 &&
             result.deleted === true &&
@@ -193,6 +199,35 @@ function registerIpcHandlers() {
 
   // Store an uploaded image and return the path the database keeps.
   ipcMain.handle('image:save', (_event, bytes) => images.save(bytes))
+
+  // Export reads image bytes over IPC: Chromium refuses CORS for the amz-img
+  // scheme, so the renderer cannot fetch() those URLs for the canvas.
+  ipcMain.handle('image:read', (_event, path) => {
+    const data = images.read(path)
+    if (!data) throw new Error('The image file could not be found.')
+    return data
+  })
+
+  // Exported preview image: the folder is picked on the first file and the
+  // renderer passes it back, so a batch shows the dialog only once.
+  ipcMain.handle('image:export', async (_event, payload) => {
+    const bytes = payload?.bytes
+    if (!bytes?.length) throw new Error('Nothing to export.')
+    const name = String(payload?.name || 'order-preview.jpg')
+
+    let directory = payload?.directory
+    if (!directory) {
+      const picked = await dialog.showOpenDialog({
+        properties: ['openDirectory', 'createDirectory'],
+        title: 'Choose a folder for the exported images'
+      })
+      if (picked.canceled || !picked.filePaths[0]) return { canceled: true }
+      directory = picked.filePaths[0]
+    }
+
+    const path = writeExportedImage(directory, name, Buffer.from(bytes))
+    return { path, directory }
+  })
 
   ipcMain.handle('order:save', async (_event, payload) => {
     const previous = payload?.order?.id ? database.getItemImagePaths(payload.order.id) : []

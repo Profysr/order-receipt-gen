@@ -3,6 +3,7 @@ import { Alert, Button, Flex, Loader } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle } from '@tabler/icons-react'
 import OrderEditor from '../invoice/OrderEditor.jsx'
+import { exportFileName, exportOrderImage } from '../invoice/exportImage.jsx'
 import { createEmptyDraft, draftToPayload, orderToDraft } from '../../../shared/order.js'
 
 function createId() {
@@ -59,7 +60,27 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
         setSaving(false)
       }
 
-      // TODO: export the preview (PNG/JPEG) once the export endpoint lands.
+      // Export the complete preview next to the saved order.
+      try {
+        const blob = await exportOrderImage(values)
+        const exported = await window.orderApi.exportImage({
+          bytes: new Uint8Array(await blob.arrayBuffer()),
+          name: exportFileName(values)
+        })
+        if (!exported.canceled) {
+          notifications.show({
+            color: 'green',
+            title: 'Preview exported',
+            message: exported.path
+          })
+        }
+      } catch (error) {
+        notifications.show({
+          color: 'red',
+          title: 'Export failed',
+          message: error instanceof Error ? error.message : String(error)
+        })
+      }
     },
     [orderId]
   )

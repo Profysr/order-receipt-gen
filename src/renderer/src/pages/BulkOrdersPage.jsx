@@ -1,9 +1,10 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Button, Group, Modal, Paper, Stack, Text, ThemeIcon } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconCloudUpload, IconDownload, IconFileTypeXls } from '@tabler/icons-react'
 import OrderEditor from '../invoice/OrderEditor.jsx'
 import OrderPreview from '../invoice/OrderPreview.jsx'
+import { exportFileName, exportOrderImage } from '../invoice/exportImage.jsx'
 import { createEmptyDraft, createEmptyItem } from '../../../shared/order.js'
 import { useBulkOrders } from './bulk/useBulkOrders.js'
 import { PreviewTable } from './bulk/PreviewTable.jsx'
@@ -46,6 +47,45 @@ export default function BulkOrdersPage() {
   } = useBulkOrders(window.orderApi)
 
   const fileInputRef = useRef(null)
+  const [exporting, setExporting] = useState(false)
+
+  // Sequential on purpose: one preview is rendered, captured and written at a
+  // time, and the first save picks the folder that the rest reuse.
+  const handleExportImages = useCallback(async () => {
+    if (!previewOrders?.length || exporting) return
+    setExporting(true)
+    try {
+      let directory
+      let saved = 0
+      for (const order of previewOrders) {
+        const blob = await exportOrderImage(order)
+        const result = await window.orderApi.exportImage({
+          bytes: new Uint8Array(await blob.arrayBuffer()),
+          name: exportFileName(order),
+          directory
+        })
+        if (result.canceled) break
+        directory = result.directory
+        saved += 1
+      }
+      if (saved > 0) {
+        notifications.show({
+          color: 'green',
+          title: 'Images exported',
+          message: `Saved ${saved} of ${previewOrders.length} to ${directory}`
+        })
+        handlePreviewClose()
+      }
+    } catch (error) {
+      notifications.show({
+        color: 'red',
+        title: 'Export failed',
+        message: error instanceof Error ? error.message : String(error)
+      })
+    } finally {
+      setExporting(false)
+    }
+  }, [previewOrders, exporting, handlePreviewClose])
 
   const handleRemoveFileWithReset = useCallback(() => {
     handleRemoveFile()
@@ -250,12 +290,14 @@ export default function BulkOrdersPage() {
         centered
       >
         {editInitialValues && (
-          <OrderEditor
-            key={editingRowNumber}
-            initialValues={editInitialValues}
-            onAction={handleEditModalSave}
-            action="save"
-          />
+          <div className="bulk-edit-form">
+            <OrderEditor
+              key={editingRowNumber}
+              initialValues={editInitialValues}
+              onAction={handleEditModalSave}
+              action="save"
+            />
+          </div>
         )}
       </Modal>
 
@@ -273,6 +315,21 @@ export default function BulkOrdersPage() {
           {previewOrders?.map((order, index) => (
             <OrderPreview key={index} order={order} />
           ))}
+          <Group
+            justify="flex-end"
+            p="md"
+            style={{ borderTop: '1px solid var(--app-border)' }}
+          >
+            <Button
+              size="sm"
+              loading={exporting}
+              leftSection={<IconDownload size={16} />}
+              onClick={handleExportImages}
+            >
+              Save {previewOrders?.length ?? 0}{' '}
+              {(previewOrders?.length ?? 0) === 1 ? 'image' : 'images'}
+            </Button>
+          </Group>
         </Stack>
       </Modal>
     </Paper>

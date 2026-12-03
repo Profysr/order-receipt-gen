@@ -10,6 +10,9 @@ export default defineConfig({
     }
   },
   renderer: {
+    // Inline small assets (preview logo, badge, caret) as data URIs so the
+    // image export never has to fetch them over file:// in packaged builds.
+    build: { assetsInlineLimit: 16384 },
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src')
