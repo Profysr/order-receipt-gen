@@ -277,3 +277,14 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Check-for-updates control, pinned under the sidebar nav. */
+.app-updates {
+  flex: 0 0 auto;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--app-border);
+}
+
+.app-sidebar[data-collapsed='true'] .app-updates {
+  padding: 8px 6px 12px;
+}

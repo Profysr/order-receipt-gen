@@ -444,6 +444,12 @@ export function createDatabaseStore(dbPath) {
       return true
     },
 
+    // Removes a batch and its links; the orders stay.
+    deleteBatch(batchId) {
+      const id = String(batchId ?? '').trim()
+      return db.prepare('DELETE FROM export_batches WHERE id = ?').run(id).changes > 0
+    },
+
     close() {
       db.close()
     }

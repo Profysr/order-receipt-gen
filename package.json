@@ -25,6 +25,11 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Profysr",
+      "repo": "order-receipt-gen"
     }
   },
   "scripts": {

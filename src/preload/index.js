@@ -20,6 +20,17 @@ contextBridge.exposeInMainWorld('orderApi', {
   listBatches: (options) => ipcRenderer.invoke('batch:list', options),
   getBatch: (id) => ipcRenderer.invoke('batch:get', id),
   updateBatchProgress: (payload) => ipcRenderer.invoke('batch:update-progress', payload),
+  deleteBatch: (id) => ipcRenderer.invoke('batch:delete', id),
   getSpreadsheetTemplate: () => ipcRenderer.invoke('spreadsheet:template'),
-  parseSpreadsheet: (buffer) => ipcRenderer.invoke('spreadsheet:parse', { buffer })
+  parseSpreadsheet: (buffer) => ipcRenderer.invoke('spreadsheet:parse', { buffer }),
+  // Updates: main owns electron-updater, the renderer only invokes and listens.
+  checkForUpdates: () => ipcRenderer.invoke('updates:check'),
+  downloadAndInstall: () => ipcRenderer.invoke('updates:download-and-install'),
+  installNow: () => ipcRenderer.invoke('updates:install-now'),
+  // Returns an unsubscribe function, matching the other listener-style APIs.
+  onUpdateStatus: (callback) => {
+    const handler = (_event, payload) => callback(payload)
+    ipcRenderer.on('updates:install', handler)
+    return () => ipcRenderer.removeListener('updates:install', handler)
+  }
 })

@@ -1,5 +1,6 @@
 import { Burger, NavLink, ScrollArea, Stack } from "@mantine/core";
 import { IconCloudUpload, IconHistory, IconPlus } from "@tabler/icons-react";
+import UpdatesControl from "./UpdatesControl";
 
 export default function AppSidebar({
   activeView,
@@ -55,6 +56,7 @@ export default function AppSidebar({
           })}
         </Stack>
       </ScrollArea>
+      <UpdatesControl collapsed={collapsed} />
     </aside>
   );
 }

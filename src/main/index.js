@@ -1,5 +1,8 @@
 import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join } from 'node:path'
+// electron-updater is CommonJS: the named `autoUpdater` export is not visible
+// to ESM named imports, so it has to come off the default.
+import updater from 'electron-updater'
 import { createDatabaseStore, initializeUserData } from './database.js'
 import { createImageStore } from './images.js'
 import { readLocalImage } from './local-image.js'
@@ -7,6 +10,8 @@ import { writeExportedImage } from './export-image.js'
 import { imageMimeType } from '../shared/image-rules.js'
 import { computePayloadTotals } from '../shared/order.js'
 import { buildTemplateBuffer, parseSpreadsheet } from './spreadsheet.js'
+
+const { autoUpdater } = updater
 
 let database
 let images
@@ -115,6 +120,23 @@ function createWindow() {
 
             const list = await api.listOrders({ page: 1, pageSize: 10 })
             const fetched = await api.getOrder('smoke-order-1')
+
+            // The batch path: the bulk run is stored and can be read again.
+            const batch = await api.createBatch({
+              batchNumber: 'BATCH-SMOKE-1',
+              orderIds: ['smoke-order-1']
+            })
+            const batches = await api.listBatches({ page: 1, pageSize: 10 })
+            const fetchedBatch = await api.getBatch(batch.id)
+            await api.updateBatchProgress({
+              batchId: batch.id,
+              status: 'completed',
+              successfulExports: 1,
+              failedExports: 0
+            })
+            const progressed = await api.getBatch(batch.id)
+            await api.deleteBatch(batch.id)
+
             // The export path: read the stored bytes back over IPC.
             const reread = await api.readImage(uploaded.path)
             const deleted = await api.deleteOrder('smoke-order-1')
@@ -138,6 +160,9 @@ function createWindow() {
               total: list.total,
               fetchedCustomer: fetched.customer_name,
               fetchedItemUnitPrice: fetched.items[0].unit_price,
+              batchTotal: batches.total,
+              batchOrders: fetchedBatch.orders.length,
+              batchStatus: progressed.status,
               deleted: deleted.deleted,
               afterDelete: afterDelete.total,
               templateHeaders: parsed.headers.length,
@@ -159,6 +184,9 @@ function createWindow() {
             result.imageReadOk === true &&
             result.fetchedCustomer === 'Smoke Buyer' &&
             result.fetchedItemUnitPrice === 2500 &&
+            result.batchTotal >= 1 &&
+            result.batchOrders === 1 &&
+            result.batchStatus === 'completed' &&
             result.deleted === true &&
             result.afterDelete === result.total - 1 &&
             result.templateHeaders === 20 &&
@@ -195,6 +223,54 @@ async function pickExportFolder() {
   })
   if (picked.canceled || !picked.filePaths[0]) return null
   return picked.filePaths[0]
+}
+
+// electron-updater lives entirely in main: the renderer only invokes actions
+// and listens for status pushes. autoDownload is off so the user decides when
+// a build is pulled, never the app on its own.
+function registerUpdateHandlers(win) {
+  autoUpdater.autoDownload = false
+  autoUpdater.autoInstallOnAppQuit = false
+
+  const send = (payload) => {
+    if (!win.isDestroyed()) win.webContents.send('updates:install', payload)
+  }
+
+  autoUpdater.on('checking-for-update', () => send({ status: 'checking' }))
+  autoUpdater.on('update-available', (info) =>
+    send({ status: 'available', version: info.version })
+  )
+  autoUpdater.on('update-not-available', (info) =>
+    send({ status: 'none', version: info.version })
+  )
+  autoUpdater.on('download-progress', (progress) =>
+    send({ status: 'downloading', progress: progress.percent })
+  )
+  autoUpdater.on('update-downloaded', (info) =>
+    send({ status: 'downloaded', version: info.version })
+  )
+  // Failures are emitted before the invoke promise rejects, so the UI hears
+  // about them either way — including an install that fails after quit.
+  autoUpdater.on('error', (error) => send({ status: 'error', error: error.message }))
+
+  ipcMain.handle('updates:check', async () => {
+    // null means the updater never ran (dev build, no packaged update config).
+    const result = await autoUpdater.checkForUpdates()
+    return {
+      active: result != null,
+      version: result?.updateInfo?.version ?? app.getVersion()
+    }
+  })
+
+  ipcMain.handle('updates:download-and-install', async () => {
+    const paths = await autoUpdater.downloadUpdate()
+    return { downloaded: paths }
+  })
+
+  ipcMain.handle('updates:install-now', async () => {
+    autoUpdater.quitAndInstall()
+    return {}
+  })
 }
 
 function registerIpcHandlers() {
@@ -286,6 +362,8 @@ function registerIpcHandlers() {
       payload?.failedExports
     )
   )
+
+  ipcMain.handle('batch:delete', (_event, batchId) => database.deleteBatch(batchId))
 }
 
 app
@@ -300,6 +378,7 @@ app
     // Delete files no order refers to any more (failed saves, replaced images).
     images.sweep(database.listImagePaths())
     createWindow()
+    registerUpdateHandlers(mainWindow)
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
