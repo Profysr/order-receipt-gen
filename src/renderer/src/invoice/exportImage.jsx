@@ -2,10 +2,11 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { toCanvas } from 'html-to-image'
 import OrderPreview from './OrderPreview.jsx'
+import { PREVIEW_WIDTH } from '../../../shared/preview.js'
 
 // Fixed width so the output size never depends on the window or display;
 // the preview's own min-width is 998px.
-const EXPORT_WIDTH = 1200
+const EXPORT_WIDTH = PREVIEW_WIDTH
 // canvas quality is 0-1 (not Electron's 0-100).
 const JPEG_QUALITY = 0.92
 
