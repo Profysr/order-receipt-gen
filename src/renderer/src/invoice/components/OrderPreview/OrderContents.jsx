@@ -1,6 +1,6 @@
 import Proceeds from "./Proceeds.jsx";
 import ProductImage from "./ProductImage.jsx";
-import { formatOrderId } from "../../../../../shared/order.js";
+import { formatSku } from "../../../../../shared/order.js";
 import "./OrderContents.css";
 
 const PRODUCT_URL = "https://www.amazon.com/gp/product/";
@@ -63,7 +63,7 @@ function ItemRow({ item, totals }) {
 
           <div className="product-name-column-word-wrap-break-all">
             <div>
-              <span>SKU</span>: {formatOrderId(item.sku) || "—"}
+              <span>SKU</span>: {formatSku(item.sku) || "—"}
             </div>
           </div>
 

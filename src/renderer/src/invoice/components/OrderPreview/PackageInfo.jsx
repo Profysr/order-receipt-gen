@@ -1,4 +1,4 @@
-import { formatDate, formatOrderId } from "../../../../../shared/order.js";
+import { formatDate, formatSku } from "../../../../../shared/order.js";
 import Proceeds from "./Proceeds.jsx";
 import ProductImage from "./ProductImage.jsx";
 import "./PackageInfo.css";
@@ -48,7 +48,7 @@ function PackageItem({ item, totals }) {
             ASIN: <b>{asin || "—"}</b>
           </div>
           <div className="product-name-column-word-wrap-break-all">
-            SKU: {formatOrderId(item.sku) || "—"}
+            SKU: {formatSku(item.sku) || "—"}
           </div>
         </div>
       </td>

@@ -189,6 +189,10 @@ export function formatMoney(cents) {
 // entered so real order data is never rewritten.
 export const ORDER_ID_DIGITS = 16
 
+// A SKU is 10 alphanumeric characters, shown grouped as 2-4-4,
+// e.g. VYNQQG83TI → VY-NQQG-83TI.
+export const SKU_CHARS = 10
+
 // Groups digits as 3-5-8; a partial value is grouped as far as it goes.
 function groupOrderIdDigits(digits) {
   if (digits.length <= 3) return digits
@@ -210,9 +214,37 @@ export function formatOrderIdInput(value) {
   const text = String(value ?? '')
   if (/[^0-9-]/.test(text)) return text
   const digits = text.replace(/-/g, '')
-  // A longer Amazon order ID keeps its own grouping.
-  if (digits.length > ORDER_ID_DIGITS) return text
-  return groupOrderIdDigits(digits)
+  // A longer Amazon order ID keeps its own grouping; plain digits stop at 16.
+  if (text.includes('-') && digits.length > ORDER_ID_DIGITS) return text
+  return groupOrderIdDigits(digits.slice(0, ORDER_ID_DIGITS))
+}
+
+// Groups 10 SKU characters as 2-4-4. The dash follows a finished group, so
+// typing VY shows VY- right away.
+function groupSkuChars(chars) {
+  if (chars.length <= 2) return chars.length === 2 ? `${chars}-` : chars
+  if (chars.length <= 6) {
+    return `${chars.slice(0, 2)}-${chars.slice(2)}${chars.length === 6 ? '-' : ''}`
+  }
+  return `${chars.slice(0, 2)}-${chars.slice(2, 6)}-${chars.slice(6)}`
+}
+
+// Preview display: a 10-character SKU is grouped as 2-4-4; anything else is
+// shown as entered.
+export function formatSku(value) {
+  const text = String(value ?? '').trim()
+  if (!/^[A-Za-z0-9-]+$/.test(text)) return value
+  const chars = text.replace(/-/g, '')
+  if (chars.length !== SKU_CHARS) return value
+  return groupSkuChars(chars)
+}
+
+// Input display while typing: the SKU is grouped as 2-4-4 as it is entered.
+export function formatSkuInput(value) {
+  const chars = String(value ?? '')
+    .replace(/[^A-Za-z0-9]/g, '')
+    .slice(0, SKU_CHARS)
+  return groupSkuChars(chars)
 }
 
 // An Amazon-style ID/SKU: groups of letters/digits joined by dashes, e.g.
@@ -226,6 +258,13 @@ export function isValidOrderId(value) {
   if (/^\d+$/.test(text)) return text.length === ORDER_ID_DIGITS
   // Grouped and Amazon-style values are accepted as entered.
   return AMAZON_ID_PATTERN.test(text)
+}
+
+// A SKU is 10 alphanumeric characters; the dashes are optional.
+export function isValidSku(value) {
+  const text = String(value ?? '').trim()
+  if (!text || !/^[A-Za-z0-9-]+$/.test(text)) return false
+  return text.replace(/-/g, '').length === SKU_CHARS
 }
 
 /**

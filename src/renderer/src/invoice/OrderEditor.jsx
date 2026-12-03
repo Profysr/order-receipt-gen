@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Tabs } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { notifications } from '@mantine/notifications'
-import { isValidOrderId } from '../../../shared/order.js'
+import { isValidOrderId, isValidSku } from '../../../shared/order.js'
 import OrderForm from './OrderForm.jsx'
 import OrderPreview from './OrderPreview.jsx'
 
@@ -16,6 +16,17 @@ function orderIdValue(label) {
     if (missing) return missing
     if (!isValidOrderId(value)) {
       return `${label} must be 16 digits (e.g. 123-12345-12345678) or an Amazon ID (e.g. VY-NQQG-83TI)`
+    }
+    return null
+  }
+}
+
+function skuValue(label) {
+  return (value) => {
+    const missing = requiredValue(label)(value)
+    if (missing) return missing
+    if (!isValidSku(value)) {
+      return `${label} must be 10 characters (e.g. VY-NQQG-83TI)`
     }
     return null
   }
@@ -76,7 +87,7 @@ export default function OrderEditor({
       tax: priceValue('Tax'),
       'items.0.productName': requiredValue('Product name'),
       'items.0.asin': requiredValue('ASIN'),
-      'items.0.sku': orderIdValue('SKU'),
+      'items.0.sku': skuValue('SKU'),
       'items.0.orderItemId': requiredValue('Order item ID'),
       'items.0.quantity': quantityValue,
       'items.0.unitPrice': priceValue('Unit price')
