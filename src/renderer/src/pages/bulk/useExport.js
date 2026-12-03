@@ -152,7 +152,7 @@ export function useExport(api) {
         }
 
         const failed = failedJobs(jobsRef.current).length
-        const saved = jobsRef.current.filter((job) => job.status === 'succeeded').length
+        const saved = jobsRef.current.filter((row) => row.status === 'succeeded').length
         const stopped = stoppedRef.current
         notifications.show({
           color: stopped ? 'yellow' : failed ? 'red' : 'green',

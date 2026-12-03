@@ -168,7 +168,13 @@ function BatchHistoryPage() {
       let saved = 0
       for (const order of batch.orders) {
         if (job.controller.signal.aborted) break
-        await writePreview(order, picked.directory, job.controller.signal)
+        try {
+          await writePreview(order, picked.directory, job.controller.signal)
+        } catch (error) {
+          // The user stopped the download: the order was not written.
+          if (error?.name !== 'AbortError') throw error
+          break
+        }
         saved += 1
         reportJob(job, { current: saved, succeeded: saved })
       }
