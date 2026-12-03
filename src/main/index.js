@@ -366,28 +366,43 @@ function registerIpcHandlers() {
   ipcMain.handle('batch:delete', (_event, batchId) => database.deleteBatch(batchId))
 }
 
-app
-  .whenReady()
-  .then(() => {
-    app.setAppUserModelId('com.amazonpreview.desktop')
-    const paths = initializeUserData(app.getPath('userData'))
-    database = createDatabaseStore(paths.database)
-    images = createImageStore(paths.root)
-    registerIpcHandlers()
-    registerImageProtocol()
-    // Delete files no order refers to any more (failed saves, replaced images).
-    images.sweep(database.listImagePaths())
-    createWindow()
-    registerUpdateHandlers(mainWindow)
+// One instance at a time. A second instance would run the orphan sweep against the same database and delete images the first one is still using.
+const isSmokeTest = process.env.AMZ_APP_SMOKE_TEST === '1'
+const gotTheLock = isSmokeTest || app.requestSingleInstanceLock()
 
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+if (!gotTheLock) {
+  app.quit()
+} else {
+  // The app is already running: show its window instead of starting a second copy of everything.
+  app.on('second-instance', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.focus()
+  })
+
+  app
+    .whenReady()
+    .then(() => {
+      app.setAppUserModelId('com.amazonpreview.desktop')
+      const paths = initializeUserData(app.getPath('userData'))
+      database = createDatabaseStore(paths.database)
+      images = createImageStore(paths.root)
+      registerIpcHandlers()
+      registerImageProtocol()
+      // Delete files no order refers to any more (failed saves, replaced images).
+      images.sweep(database.listImagePaths())
+      createWindow()
+      registerUpdateHandlers(mainWindow)
+
+      app.on('activate', () => {
+        if (BrowserWindow.getAllWindows().length === 0) createWindow()
+      })
     })
-  })
-  .catch((error) => {
-    console.error('APP_START_FAILED', error)
-    app.quit()
-  })
+    .catch((error) => {
+      console.error('APP_START_FAILED', error)
+      app.quit()
+    })
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
