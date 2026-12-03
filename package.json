@@ -44,6 +44,7 @@
     "@mantine/hooks": "^9.8.1",
     "@mantine/notifications": "^9.8.1",
     "@tabler/icons-react": "^3.52.0",
+    "electron-updater": "^6.8.11",
     "exceljs": "^4.4.0",
     "html-to-image": "^1.11.13",
     "sqlite": "^5.1.1"
