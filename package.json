@@ -3,7 +3,11 @@
   "version": "1.2.0",
   "description": "Amazon order preview generator with PNG/JPEG download",
   "main": "./out/main/index.js",
-  "author": "bilal072ahmad@gmail.com",
+  "author": {
+    "name": "Bilal Ahmad",
+    "email": "bilal072ahmad@gmail.com",
+    "url": "https://github.com/Profysr"
+  },
   "type": "module",
   "build": {
     "appId": "com.amazonpreview.desktop",
