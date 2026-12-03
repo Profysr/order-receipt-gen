@@ -6,6 +6,7 @@ import updater from 'electron-updater'
 import { createDatabaseStore, initializeUserData } from './database.js'
 import { createImageStore } from './images.js'
 import { readLocalImage } from './local-image.js'
+import { createPreviewCapture } from './preview-capture.js'
 import { writeExportedImage } from './export-image.js'
 import { imageMimeType } from '../shared/image-rules.js'
 import { computePayloadTotals } from '../shared/order.js'
@@ -16,6 +17,13 @@ const { autoUpdater } = updater
 let database
 let images
 let mainWindow
+
+// Renders the order previews in a hidden window and photographs them.
+const previewCapture = createPreviewCapture({
+  preloadPath: join(__dirname, '../preload/index.cjs'),
+  pagePath: join(__dirname, '../renderer/preview.html'),
+  rendererUrl: process.env.ELECTRON_RENDERER_URL
+})
 
 // Product images are served to the renderer over this scheme instead of
 // file:// URLs, which the sandboxed window cannot load.
@@ -328,6 +336,9 @@ function registerIpcHandlers() {
     return { path, directory }
   })
 
+  // Renders the preview in the hidden preview window and returns the JPEG.
+  ipcMain.handle('preview:capture', (_event, order) => previewCapture.capture(order))
+
   ipcMain.handle('order:save', async (_event, payload) => {
     const previous = payload?.order?.id ? database.getItemImagePaths(payload.order.id) : []
     // The renderer is not trusted with the money: the totals are derived here
@@ -409,5 +420,6 @@ app.on('window-all-closed', () => {
 })
 
 app.on('will-quit', () => {
+  previewCapture.close()
   database?.close()
 })
