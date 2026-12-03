@@ -52,6 +52,20 @@ export function computeTotals(draft) {
 }
 
 /**
+ * Order totals for the payload shape, where the money is already in cents.
+ * The main process derives the totals with this instead of trusting the ones
+ * the renderer sent, so the stored totals always match the stored line items.
+ */
+export function computePayloadTotals(order, items) {
+  const subtotal = (items || []).reduce(
+    (sum, item) => sum + (Number(item?.quantity) || 0) * (Number(item?.unitPrice) || 0),
+    0
+  )
+  const tax = Number(order?.tax) || 0
+  return { subtotal, tax, refund: subtotal + tax }
+}
+
+/**
  * A blank order item. An order carries a single item.
  */
 export function createEmptyItem() {

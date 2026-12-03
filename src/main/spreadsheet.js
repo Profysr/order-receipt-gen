@@ -178,7 +178,7 @@ export async function parseSpreadsheet(buffer) {
   const rows = []
   for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
     const row = sheet.getRow(rowNumber)
-    const values = headers.map((header, index) => cellValue(row.getCell(index + 1), header))
+    const values = headers.map((_header, index) => cellValue(row.getCell(index + 1)))
     if (values.every((value) => value === '')) continue
     const entry = {}
     headers.forEach((header, index) => {

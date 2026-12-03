@@ -57,20 +57,3 @@ export const US_STATE_OPTIONS = [
   { value: 'AS', label: 'AS — American Samoa' },
   { value: 'MP', label: 'MP — Northern Mariana Islands' }
 ]
-
-export const US_STATE_CODES = US_STATE_OPTIONS.map((option) => option.value)
-
-// "Texas" -> "TX", "tx" -> "TX", "TX" -> "TX"
-const STATE_NAME_TO_CODE = new Map(
-  US_STATE_OPTIONS.map((option) => [option.label.split(' — ')[1].toUpperCase(), option.value])
-)
-
-// Accept a 2-letter code or a full state name; return the 2-letter code.
-export function normalizeStateCode(value) {
-  const text = String(value ?? '')
-    .trim()
-    .toUpperCase()
-  if (!text) return ''
-  if (US_STATE_CODES.includes(text)) return text
-  return STATE_NAME_TO_CODE.get(text) ?? text
-}

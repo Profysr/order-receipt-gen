@@ -4,6 +4,7 @@ import {
   toCents,
   fromCents,
   computeTotals,
+  computePayloadTotals,
   orderToDraft,
   draftToPayload,
   formatMoney,
@@ -45,6 +46,28 @@ test('subtotal is quantity × unit price and refund is subtotal + tax', () => {
   assert.equal(totals.subtotal, 13598)
   assert.equal(totals.tax, 544)
   assert.equal(totals.refund, 14142)
+})
+
+test('computePayloadTotals derives the totals from the stored line items', () => {
+  const items = [
+    { quantity: 2, unitPrice: 2500 },
+    { quantity: 1, unitPrice: 1299 }
+  ]
+
+  assert.deepEqual(computePayloadTotals({ tax: 561 }, items), {
+    subtotal: 6299,
+    tax: 561,
+    refund: 6860
+  })
+})
+
+test('computePayloadTotals ignores the totals the renderer sent', () => {
+  const totals = computePayloadTotals({ tax: 100, subtotal: 999999, refund: 999999 }, [
+    { quantity: 1, unitPrice: 2500 }
+  ])
+
+  assert.equal(totals.subtotal, 2500)
+  assert.equal(totals.refund, 2600)
 })
 
 test('draftToPayload converts form values to cents', () => {

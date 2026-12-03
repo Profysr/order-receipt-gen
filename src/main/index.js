@@ -5,6 +5,7 @@ import { createImageStore } from './images.js'
 import { readLocalImage } from './local-image.js'
 import { writeExportedImage } from './export-image.js'
 import { imageMimeType } from '../shared/image-rules.js'
+import { computePayloadTotals } from '../shared/order.js'
 import { buildTemplateBuffer, parseSpreadsheet } from './spreadsheet.js'
 
 let database
@@ -93,6 +94,8 @@ function createWindow() {
                 destZip: '99148-9625',
                 shippingService: 'USPS Priority Mail',
                 trackingId: '1Z9999999999999999',
+                // The renderer sends a subtotal that does not match the line
+                // items; the main process derives the real totals.
                 subtotal: 6799,
                 tax: 561,
                 refund: 7360
@@ -126,6 +129,7 @@ function createWindow() {
               bootstrap,
               savedOrderId: saved.order.order_id,
               savedSubtotal: saved.order.subtotal,
+              savedRefund: saved.order.refund,
               savedImage: saved.order.items[0].product_image,
               uploadedPath: uploaded.path,
               webpEncoded: blob.type === 'image/webp',
@@ -147,7 +151,9 @@ function createWindow() {
           const ok =
             result.ok &&
             result.savedOrderId === 'ORD-0001' &&
-            result.savedSubtotal === 6799 &&
+            // 2 × 2500 = 5000, plus 561 tax: the renderer sent 6799/7360.
+            result.savedSubtotal === 5000 &&
+            result.savedRefund === 5561 &&
             result.savedImage === result.uploadedPath &&
             result.webpEncoded === true &&
             result.imageReadOk === true &&
@@ -180,12 +186,18 @@ function registerImageProtocol() {
   })
 }
 
-function registerIpcHandlers() {
-  ipcMain.handle('app:info', () => ({
-    version: app.getVersion(),
-    platform: process.platform
-  }))
+// The folder the exported previews are written to. Picked once for a batch;
+// the renderer passes the directory back for the remaining files.
+async function pickExportFolder() {
+  const picked = await dialog.showOpenDialog({
+    properties: ['openDirectory', 'createDirectory'],
+    title: 'Choose a folder for the exported images'
+  })
+  if (picked.canceled || !picked.filePaths[0]) return null
+  return picked.filePaths[0]
+}
 
+function registerIpcHandlers() {
   ipcMain.handle('order:bootstrap', async () => ({ orderNumber: database.nextOrderNumber() }))
 
   ipcMain.handle('order:list', (_event, options) => database.listOrders(options))
@@ -219,12 +231,8 @@ function registerIpcHandlers() {
   // The folder for a batch of exported previews. It is picked before the
   // export starts, so the progress can begin right after the user chose it.
   ipcMain.handle('image:pick-folder', async () => {
-    const picked = await dialog.showOpenDialog({
-      properties: ['openDirectory', 'createDirectory'],
-      title: 'Choose a folder for the exported images'
-    })
-    if (picked.canceled || !picked.filePaths[0]) return { canceled: true }
-    return { canceled: false, directory: picked.filePaths[0] }
+    const directory = await pickExportFolder()
+    return directory ? { canceled: false, directory } : { canceled: true }
   })
 
   // Exported preview image: the folder is picked on the first file and the
@@ -236,12 +244,8 @@ function registerIpcHandlers() {
 
     let directory = payload?.directory
     if (!directory) {
-      const picked = await dialog.showOpenDialog({
-        properties: ['openDirectory', 'createDirectory'],
-        title: 'Choose a folder for the exported images'
-      })
-      if (picked.canceled || !picked.filePaths[0]) return { canceled: true }
-      directory = picked.filePaths[0]
+      directory = await pickExportFolder()
+      if (!directory) return { canceled: true }
     }
 
     const path = writeExportedImage(directory, name, Buffer.from(bytes))
@@ -250,7 +254,10 @@ function registerIpcHandlers() {
 
   ipcMain.handle('order:save', async (_event, payload) => {
     const previous = payload?.order?.id ? database.getItemImagePaths(payload.order.id) : []
-    const saved = database.saveOrder(payload.order, payload.items)
+    // The renderer is not trusted with the money: the totals are derived here
+    // from the line items that are about to be stored.
+    const totals = computePayloadTotals(payload?.order, payload?.items)
+    const saved = database.saveOrder({ ...payload.order, ...totals }, payload.items)
     // Images the order no longer refers to (removed or replaced) are deleted.
     const current = database.getItemImagePaths(saved.id)
     images.removeMany(previous.filter((path) => !current.includes(path)))
