@@ -29,10 +29,12 @@ export function makeBatchNumber(date = new Date()) {
  * The order is saved before its preview is written, so a saved order is part
  * of the batch even when its preview failed.
  *
+ * `signal` stops the run: no further order is saved or written.
+ *
  * Returns { batchId, batchNumber, orderIds, succeeded, failed }. With a
  * `batchId` the orders are added to that batch instead of a new one.
  */
-export async function runBatchExport({ api, jobs, exportOne, onUpdate, batchId = null }) {
+export async function runBatchExport({ api, jobs, exportOne, onUpdate, batchId = null, signal = null }) {
   const orderIds = []
 
   const results = await exportRows(
@@ -44,7 +46,8 @@ export async function runBatchExport({ api, jobs, exportOne, onUpdate, batchId =
       orderIds.push(orderId)
       return exportOne(job)
     },
-    onUpdate
+    onUpdate,
+    { signal }
   )
 
   const succeeded = results.filter((result) => result.status === 'succeeded').length

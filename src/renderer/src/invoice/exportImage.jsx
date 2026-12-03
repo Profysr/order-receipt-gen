@@ -49,8 +49,14 @@ async function inlineProductImages(host) {
 /**
  * Capture the complete OrderPreview as a JPEG blob at 2x.
  * Renders a laid-out off-screen copy so the on-screen tabs/modal are untouched.
+ *
+ * `options.signal` stops the download: the capture is refused before it
+ * starts, so an image that was already being written is still finished.
  */
-export async function exportOrderImage(order) {
+export async function exportOrderImage(order, options = {}) {
+  if (options.signal?.aborted) {
+    throw new DOMException('The download was stopped.', 'AbortError')
+  }
   const host = document.createElement('div')
   // Off-screen but laid out: display:none would capture at zero size.
   host.style.cssText = `position:fixed; left:-10000px; top:0; width:${EXPORT_WIDTH}px;`

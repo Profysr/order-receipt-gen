@@ -54,6 +54,7 @@ export default function BulkOrdersPage() {
     failed,
     progress,
     directory,
+    busy: exportBusy,
     exportOrders,
     retryFailed
   } = useExport(window.orderApi)
@@ -288,7 +289,7 @@ export default function BulkOrdersPage() {
                   size="sm"
                   leftSection={<IconDownload size={16} />}
                   onClick={handleDownloadSelected}
-                  disabled={!canDownload || exportStatus === 'exporting'}
+                  disabled={!canDownload || exportStatus === 'exporting' || exportBusy}
                   loading={exportStatus === 'exporting'}
                 >
                   Download Selected
