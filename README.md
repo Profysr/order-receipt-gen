@@ -52,6 +52,9 @@ Images are **files**, not database blobs:
 - The file is written to `%APPDATA%\amazon-order-preview\images\<uuid>.webp`; the database only
   keeps the relative path (`images/<uuid>.webp`).
 - The main process serves them to the renderer over the `amz-img://` scheme.
+- Chromium blocks CORS for custom schemes, so the images load as plain `<img src>` only. The
+  PNG/JPEG export must read the bytes over IPC and draw them from a `blob:` URL, otherwise the
+  canvas is tainted and `toDataURL()` fails.
 - Limits: 5 MB input, 2 MB stored, PNG/JPG input only (checked by magic bytes).
 - Files are deleted when the order is deleted or the image is replaced or removed; a sweep at
   startup deletes files no order refers to any more.

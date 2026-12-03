@@ -164,9 +164,7 @@ function registerImageProtocol() {
     if (!data) return new Response('Not found', { status: 404 })
     return new Response(data, {
       headers: {
-        'Content-Type': imageMimeType(relativePath),
-        // The preview export draws these images on a canvas.
-        'Access-Control-Allow-Origin': '*'
+        'Content-Type': imageMimeType(relativePath)
       }
     })
   })
