@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join } from 'node:path'
 import { createDatabaseStore, initializeUserData } from './database.js'
 import { createImageStore } from './images.js'
+import { readLocalImage } from './local-image.js'
 import { writeExportedImage } from './export-image.js'
 import { imageMimeType } from '../shared/image-rules.js'
 import { buildTemplateBuffer, parseSpreadsheet } from './spreadsheet.js'
@@ -152,8 +153,8 @@ function createWindow() {
             result.fetchedItemUnitPrice === 2500 &&
             result.deleted === true &&
             result.afterDelete === result.total - 1 &&
-            result.templateHeaders === 19 &&
-            result.templateRows === 1
+            result.templateHeaders === 20 &&
+            result.templateRows === 0
           console.log(ok ? 'SMOKE_TEST_OK' : 'SMOKE_TEST_FAIL', JSON.stringify(result))
         })
         .catch((error) => console.log('SMOKE_TEST_FAIL', error.message))
@@ -207,6 +208,10 @@ function registerIpcHandlers() {
     if (!data) throw new Error('The image file could not be found.')
     return data
   })
+
+  // A product image named in a bulk spreadsheet: the renderer cannot read the
+  // disk itself, so the main process hands over the bytes.
+  ipcMain.handle('image:read-local', (_event, path) => readLocalImage(path))
 
   // Exported preview image: the folder is picked on the first file and the
   // renderer passes it back, so a batch shows the dialog only once.

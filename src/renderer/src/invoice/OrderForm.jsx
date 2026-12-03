@@ -12,7 +12,7 @@ import {
   Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { SHIPPING_SERVICES } from "../../../shared/order.js";
+import { SHIPPING_SERVICES, TRACKING_MAX_LENGTH } from "../../../shared/order.js";
 import { US_STATE_OPTIONS } from "../../../shared/us-states.js";
 import { checkImageFile } from "../../../shared/image-rules.js";
 import { convertToWebP } from "./imageUpload.js";
@@ -28,7 +28,7 @@ function digitsOnly(value, maxLength) {
 function trackingOnly(value) {
   return String(value ?? "")
     .replace(/[^A-Za-z0-9]/g, "")
-    .slice(0, 30);
+    .slice(0, TRACKING_MAX_LENGTH);
 }
 
 function zipOnly(value) {

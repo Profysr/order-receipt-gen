@@ -3,7 +3,8 @@
 // A row is normalized first (defaults, trimming, folding the item columns
 // into the single item of the order), then checked. Normalized rows use the
 // order form's field names, so they map 1:1 onto the database columns.
-import { ITEM_FIELDS, REQUIRED_FIELDS } from '../../../../shared/bulk-template.js'
+import { ITEM_FIELDS, MAX_ROWS_PER_BATCH, REQUIRED_FIELDS } from '../../../../shared/bulk-template.js'
+import { TRACKING_MAX_LENGTH } from '../../../../shared/order.js'
 import { US_STATE_OPTIONS } from '../../../../shared/us-states.js'
 
 export { REQUIRED_FIELDS }
@@ -12,8 +13,6 @@ const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/
 const TRACKING_PATTERN = /^[A-Za-z0-9]+$/
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const QUANTITY_PATTERN = /^\d+$/
-
-const MAX_ROWS_PER_BATCH = 100
 
 function requiredValue(value) {
   return String(value ?? '').trim().length > 0
@@ -101,6 +100,10 @@ export function validateOrderImport({ headers, rows, maxRows = MAX_ROWS_PER_BATC
 
     if (entry.trackingId && !TRACKING_PATTERN.test(entry.trackingId)) {
       errors.push('Tracking ID may only contain letters and digits')
+    }
+
+    if (entry.trackingId && entry.trackingId.length > TRACKING_MAX_LENGTH) {
+      errors.push(`Tracking ID must be ${TRACKING_MAX_LENGTH} characters or fewer`)
     }
 
     if (!DATE_PATTERN.test(entry.purchaseDate)) {

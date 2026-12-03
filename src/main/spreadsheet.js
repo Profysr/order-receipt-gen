@@ -2,9 +2,10 @@
 // .xlsx imports. Runs in the main process (ExcelJS is a Node library) and is
 // exposed to the renderer over IPC.
 import ExcelJS from 'exceljs'
-import { BULK_TEMPLATE_COLUMNS } from '../shared/bulk-template.js'
+import { BULK_TEMPLATE_COLUMNS, MAX_ROWS_PER_BATCH } from '../shared/bulk-template.js'
 
-const VALIDATION_ROWS = 200
+// The importer keeps this many rows; the sheet guards exactly the same rows.
+const VALIDATION_ROWS = MAX_ROWS_PER_BATCH
 const ACCENT = 'FF2563EB'
 const HEADER_FILL = 'FFEFF6FF'
 
@@ -31,8 +32,14 @@ function buildOrdersSheet(workbook) {
     views: [{ state: 'frozen', ySplit: 1 }]
   })
 
+  // The format belongs to the column, not to a single cell: the rows the user
+  // types keep it. A tracking ID typed into a General cell becomes a float
+  // and loses its digits.
   BULK_TEMPLATE_COLUMNS.forEach((column, index) => {
-    sheet.getColumn(index + 1).width = column.width
+    const sheetColumn = sheet.getColumn(index + 1)
+    sheetColumn.width = column.width
+    if (column.text) sheetColumn.numFmt = '@'
+    if (column.numFmt) sheetColumn.numFmt = column.numFmt
   })
 
   const header = sheet.getRow(1)
@@ -51,16 +58,6 @@ function buildOrdersSheet(workbook) {
     to: { row: 1, column: BULK_TEMPLATE_COLUMNS.length }
   }
 
-  // Example row: shows the expected value and format for every column.
-  const example = sheet.getRow(2)
-  BULK_TEMPLATE_COLUMNS.forEach((column, index) => {
-    const cell = example.getCell(index + 1)
-    cell.value = column.example()
-    if (column.text) cell.numFmt = '@'
-    if (column.numFmt) cell.numFmt = column.numFmt
-    cell.font = { color: { argb: 'FF6B7280' } }
-  })
-
   // Dropdowns and numeric guards for every row the user is likely to type in.
   // The range is written straight into the validation model: ExcelJS's own
   // optimiser sorts addresses as strings, so per-cell validations produce
@@ -68,7 +65,8 @@ function buildOrdersSheet(workbook) {
   BULK_TEMPLATE_COLUMNS.forEach((column, index) => {
     if (!column.validation) return
     const letter = columnLetter(index + 1)
-    sheet.dataValidations.model[`${letter}2:${letter}${VALIDATION_ROWS}`] = { ...column.validation }
+    const lastRow = VALIDATION_ROWS + 1
+    sheet.dataValidations.model[`${letter}2:${letter}${lastRow}`] = { ...column.validation }
   })
 
   return sheet
@@ -95,6 +93,7 @@ function buildInstructionsSheet(workbook) {
       formatExample(column)
     ]),
     [],
+    ['Where to type', 'Yes', 'Enter your orders in row 2 and down. Row 1 is the header and stays as it is.', ''],
     ['Order ID', 'Yes', 'The Amazon order ID, e.g. 111-123456-12345678.', ''],
     ['Dates', 'Yes', 'Written as yyyy-mm-dd.', ''],
     [
@@ -102,7 +101,14 @@ function buildInstructionsSheet(workbook) {
       'Yes',
       'Cells are pre-formatted as text so leading zeros and long numbers survive.',
       ''
-    ]
+    ],
+    [
+      'Product image',
+      'Yes',
+      'Full path of a PNG or JPG file on this computer. The app copies the file into its own image folder, so the preview and the exported JPEG show the photo.',
+      ''
+    ],
+    ['Row limit', 'Yes', `Only the first ${MAX_ROWS_PER_BATCH} rows are imported; the rest are ignored.`, '']
   ]
 
   guide.forEach((values, rowIndex) => {

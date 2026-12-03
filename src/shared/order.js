@@ -8,6 +8,10 @@ export const SHIPPING_SERVICES = [
   'USPS Ground Advantage'
 ]
 
+// Tracking IDs are at most 32 characters (UPS "1Z…" and USPS 22-digit numbers
+// both fit). The form cuts longer input off; the importer rejects it.
+export const TRACKING_MAX_LENGTH = 32
+
 export function toCents(value, field = 'Amount') {
   const text = String(value ?? '').trim()
   if (!text) return 0

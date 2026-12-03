@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { validateOrderImport, REQUIRED_FIELDS } from './validation.js'
+import { importProductImages } from './productImages.js'
 
 // .xlsx / .xlsm are read by the main process. No other format is accepted.
 function isSpreadsheet(fileName) {
@@ -69,6 +70,10 @@ export function useBulkOrders(api) {
       setParsed(parsedResult)
 
       const validationResult = validateOrderImport(parsedResult)
+      // The product image column points at a file on disk; copy it into the
+      // app's image folder before the rows are used.
+      await importProductImages(validationResult.rows, api)
+      validationResult.valid = validationResult.rows.every((row) => row.isValid)
       setValidation(validationResult)
 
       if (validationResult.valid) {

@@ -7,6 +7,12 @@
 // Column names match the order form field names. Every field of the order
 // form is required, so every column is required too. The item columns
 // describe the single item of an order.
+import { TRACKING_MAX_LENGTH } from './order.js'
+
+// How many rows one import keeps. The template only guards this many rows
+// with Excel's own validation, so the sheet and the importer agree.
+export const MAX_ROWS_PER_BATCH = 100
+
 export const BULK_TEMPLATE_COLUMNS = [
   {
     header: 'orderId',
@@ -101,8 +107,16 @@ export const BULK_TEMPLATE_COLUMNS = [
     width: 24,
     text: true,
     required: true,
-    note: 'Tracking ID. The cell is formatted as text so long numbers keep every digit.',
+    note: `Tracking ID, up to ${TRACKING_MAX_LENGTH} characters. The cell is formatted as text so long numbers keep every digit.`,
     example: () => '9201990367007536409945'
+  },
+  {
+    header: 'productImage',
+    width: 34,
+    text: true,
+    required: true,
+    note: 'Product image: full path of a PNG or JPG file on this computer, e.g. C:\\Catalog\\mug.jpg.',
+    example: () => 'C:\\Catalog\\product.jpg'
   },
   {
     header: 'productName',
@@ -195,4 +209,12 @@ export const REQUIRED_FIELDS = BULK_TEMPLATE_COLUMNS.filter((c) => c.required).m
 
 // The item columns describe the single item of an order; the importer folds
 // them into the draft's `items[0]`.
-export const ITEM_FIELDS = ['productName', 'asin', 'sku', 'orderItemId', 'quantity', 'unitPrice']
+export const ITEM_FIELDS = [
+  'productImage',
+  'productName',
+  'asin',
+  'sku',
+  'orderItemId',
+  'quantity',
+  'unitPrice'
+]
