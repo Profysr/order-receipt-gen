@@ -18,7 +18,7 @@ import {
   Tooltip
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconAlertCircle, IconDownload, IconEye, IconRefresh, IconSearch } from '@tabler/icons-react'
+import { IconAlertCircle, IconDownload, IconEye, IconRefresh, IconSearch /*, IconTrash */ } from '@tabler/icons-react'
 import { orderToDraft } from '../../../../shared/order.js'
 import { exportFileName, exportOrderImage } from '../../invoice/exportImage.jsx'
 
@@ -107,6 +107,19 @@ function BatchHistoryPage() {
     if (!batch) throw new Error('The batch could not be read.')
     setViewing(batch)
   })
+
+  // Delete disabled — commented out so it can be reverted. The main process
+  // still has the batch:delete handler and the preload still exposes it.
+  /*  const handleDelete = guard(async (row) => {
+    if (!window.confirm(`Delete batch ${row.batchNumber}?`)) return
+    await window.orderApi.deleteBatch(row.id)
+    refresh()
+    notifications.show({
+      color: 'green',
+      title: 'Batch deleted',
+      message: `${row.batchNumber} was removed.`
+    })
+  }) */
 
   // Writes one preview image of one order.
   const writePreview = useCallback(async (order, directory) => {
@@ -288,6 +301,20 @@ function BatchHistoryPage() {
                             <IconDownload size={16} stroke={1.5} />
                           </ActionIcon>
                         </Tooltip>
+                        {/* Delete disabled — commented out so it can be reverted.
+                          <Tooltip label="Delete" withArrow>
+                            <ActionIcon
+                              variant="subtle"
+                              color="red"
+                              size="sm"
+                              aria-label={`Delete ${batch.batchNumber}`}
+                              disabled={working}
+                              onClick={() => handleDelete(batch)}
+                            >
+                              <IconTrash size={16} stroke={1.5} />
+                            </ActionIcon>
+                          </Tooltip>
+                        */}
                       </Group>
                     </Table.Td>
                   </Table.Tr>
