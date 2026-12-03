@@ -1,4 +1,5 @@
 import { formatDate, formatOrderId } from "../../../../../shared/order.js";
+import usFlag from "./us-flag.png";
 import "./OrderDetails.css";
 
 function firstWord(value) {
@@ -184,7 +185,7 @@ export default function OrderDetails({ order = {} }) {
                           <SummaryRow
                             id="order-summary-shipping-service"
                             label="Shipping service"
-                            value={order.shippingService || "—"}
+                            value="Standard"
                           />
                           <SummaryRow
                             id="order-summary-fulfillment-channel"
@@ -194,7 +195,16 @@ export default function OrderDetails({ order = {} }) {
                           <SummaryRow
                             id="order-summary-sales-channel"
                             label="Sales channel"
-                            value="Amazon.com"
+                            value={
+                              <>
+                                Amazon.com&nbsp;
+                                <img
+                                  className="order-summary-flag"
+                                  src={usFlag}
+                                  alt="US"
+                                />
+                              </>
+                            }
                           />
                         </tbody>
                       </table>

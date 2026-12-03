@@ -13,6 +13,13 @@
   background-color: #ddd;
 }
 
+/* The US marketplace flag shown next to the sales channel on Seller Central. */
+.order-preview .order-details .order-summary-flag {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+
 /* The captured page shows white pills with a #888c8c border and a dark
  * "go back to order list" pill; the extracted stylesheet paints every
  * .a-button-inner teal, so restore the captured colours here. */

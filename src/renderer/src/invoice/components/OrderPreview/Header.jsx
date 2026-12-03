@@ -1,7 +1,7 @@
 import React from "react";
 import "./Header.css";
 import { AmazonLogo } from "./Logo";
-import { IconBuildingStore } from "@tabler/icons-react";
+import { IconBuildingStore, IconCaretDown, IconCaretDownFilled, IconChevronDown } from "@tabler/icons-react";
 
 const secondaryLinks = [
   { label: "Manage products", href: "/amazonsell/manage-products" },
@@ -90,7 +90,7 @@ function MainHeader({
         <div className="amazon-header__account">
           <div className="amazon-header__store">
             <span className="amazon-header__store-icon">
-              <IconBuildingStore stroke={2} />
+              <IconBuildingStore size={16} />
             </span>
             <span>{senderName}</span>
           </div>
@@ -99,7 +99,7 @@ function MainHeader({
 
           <button className="amazon-header__marketplace" type="button">
             {marketplace}
-            <span className="amazon-header__caret">▾</span>
+            <span className="amazon-header__caret"><IconCaretDownFilled size={18} fill="white" /></span>
           </button>
 
           <span className="amazon-header__separator" />
