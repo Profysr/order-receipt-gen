@@ -1,5 +1,6 @@
 import Proceeds from "./Proceeds.jsx";
 import ProductImage from "./ProductImage.jsx";
+import { formatOrderId } from "../../../../../shared/order.js";
 import "./OrderContents.css";
 
 const PRODUCT_URL = "https://www.amazon.com/gp/product/";
@@ -62,21 +63,23 @@ function ItemRow({ item, totals }) {
 
           <div className="product-name-column-word-wrap-break-all">
             <div>
-              <span>SKU</span>: {item.sku || "—"}
+              <span>SKU</span>: {formatOrderId(item.sku) || "—"}
             </div>
           </div>
 
-          <div>
-            <span className="a-declarative">
-              <span
-                className="a-popover-trigger a-declarative"
-                title={TRANSPARENCY_HINT}
-              >
-                <i className="a-icon a-transparency-badge" />
-                <i className="a-icon a-icon-popover" />
+          {item.transparency && (
+            <div>
+              <span className="a-declarative">
+                <span
+                  className="a-popover-trigger a-declarative"
+                  title={TRANSPARENCY_HINT}
+                >
+                  <i className="a-icon a-transparency-badge" />
+                  <i className="a-icon a-icon-popover" />
+                </span>
               </span>
-            </span>
-          </div>
+            </div>
+          )}
         </div>
       </td>
 

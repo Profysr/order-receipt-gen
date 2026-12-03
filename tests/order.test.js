@@ -8,7 +8,10 @@ import {
   orderToDraft,
   draftToPayload,
   formatMoney,
-  formatDate
+  formatDate,
+  formatOrderId,
+  isValidOrderId,
+  createEmptyItem
 } from '../src/shared/order.js'
 
 test('toCents parses amounts without float drift', () => {
@@ -35,6 +38,39 @@ test('formatDate renders a stored date as the Amazon label', () => {
   assert.equal(formatDate('2026-10-27'), 'Tue, Oct 27, 2026')
   assert.equal(formatDate(''), '—')
   assert.equal(formatDate('not a date'), 'not a date')
+})
+
+test('formatOrderId groups 16 digits as 3-5-8 in the preview', () => {
+  assert.equal(formatOrderId('1231234512345678'), '123-12345-12345678')
+  assert.equal(formatOrderId('123-12345-12345678'), '123-12345-12345678')
+})
+
+test('createEmptyItem defaults transparency to true so the badge shows', () => {
+  assert.equal(createEmptyItem().transparency, true)
+})
+
+test('formatOrderId passes non-16-digit values through unchanged', () => {
+  assert.equal(formatOrderId('111-5182195-7461851'), '111-5182195-7461851')
+  assert.equal(formatOrderId('ABC-123'), 'ABC-123')
+  assert.equal(formatOrderId(''), '')
+  assert.equal(formatOrderId(null), null)
+})
+
+test('isValidOrderId accepts exactly 16 digits with or without dashes', () => {
+  assert.equal(isValidOrderId('1231234512345678'), true)
+  assert.equal(isValidOrderId('123-12345-12345678'), true)
+})
+
+test('isValidOrderId accepts Amazon-style IDs that carry letters or dashes', () => {
+  assert.equal(isValidOrderId('111-5182195-7461851'), true)
+  assert.equal(isValidOrderId('VY-NQQG-83TI'), true)
+})
+
+test('isValidOrderId rejects pure-digit input that is not 16 digits', () => {
+  assert.equal(isValidOrderId('12345'), false)
+  assert.equal(isValidOrderId('12312345123456789'), false)
+  assert.equal(isValidOrderId(''), false)
+  assert.equal(isValidOrderId(null), false)
 })
 
 test('subtotal is quantity × unit price and refund is subtotal + tax', () => {
@@ -94,7 +130,8 @@ test('draftToPayload converts form values to cents', () => {
           orderItemId: '173396920676201',
           quantity: 2,
           unitPrice: '25.00',
-          productImage: 'images/abc.jpg'
+          productImage: 'images/abc.jpg',
+          transparency: false
         }
       ]
     },
@@ -111,6 +148,7 @@ test('draftToPayload converts form values to cents', () => {
   assert.equal(payload.items[0].quantity, 2)
   assert.equal(payload.items[0].asin, 'B0GGJHDKN2')
   assert.equal(payload.items[0].productImage, 'images/abc.jpg')
+  assert.equal(payload.items[0].transparency, false)
 })
 
 test('orderToDraft maps a database row back to form values', () => {
@@ -161,6 +199,8 @@ test('orderToDraft maps a database row back to form values', () => {
   assert.equal(draft.items[0].orderItemId, '173396920676201')
   assert.equal(draft.items[0].unitPrice, '25.00')
   assert.equal(draft.items[0].productImage, 'images/abc.jpg')
+  // A stored row without a transparency column defaults to showing the badge.
+  assert.equal(draft.items[0].transparency, true)
 })
 
 test('a draft round-trips through the payload without losing data', () => {
@@ -232,7 +272,8 @@ test('a draft round-trips through the payload without losing data', () => {
     sku: 'VY-NQQG-83TI',
     orderItemId: '173396920676201',
     quantity: 2,
-    unitPrice: '25.00'
+    unitPrice: '25.00',
+    transparency: true
   })
   assert.equal(draft.orderId, original.orderId)
   assert.equal(draft.destState, original.destState)

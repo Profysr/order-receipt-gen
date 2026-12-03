@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Button,
+  Checkbox,
   Divider,
   Grid,
   Group,
@@ -364,6 +365,18 @@ export default function OrderForm({
                     key={form.key("items.0.sku")}
                     {...form.getInputProps("items.0.sku")}
                   />
+                </div>
+
+                <div className="field-transparency">
+                  <Group>
+                    <Checkbox
+                      key={form.key("items.0.transparency")}
+                      {...form.getInputProps("items.0.transparency")}
+                    />
+                    <Text size="sm" c="dimmed">
+                      Transparency badge
+                    </Text>
+                  </Group>
                 </div>
 
                 <div className="field-order-id">

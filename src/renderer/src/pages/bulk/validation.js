@@ -4,7 +4,7 @@
 // into the single item of the order), then checked. Normalized rows use the
 // order form's field names, so they map 1:1 onto the database columns.
 import { ITEM_FIELDS, MAX_ROWS_PER_BATCH, REQUIRED_FIELDS } from '../../../../shared/bulk-template.js'
-import { TRACKING_MAX_LENGTH } from '../../../../shared/order.js'
+import { TRACKING_MAX_LENGTH, isValidOrderId } from '../../../../shared/order.js'
 import { US_STATE_OPTIONS } from '../../../../shared/us-states.js'
 
 export { REQUIRED_FIELDS }
@@ -105,6 +105,13 @@ export function validateOrderImport({ headers, rows, maxRows = MAX_ROWS_PER_BATC
     if (entry.trackingId && entry.trackingId.length > TRACKING_MAX_LENGTH) {
       errors.push(`Tracking ID must be ${TRACKING_MAX_LENGTH} characters or fewer`)
     }
+
+    ;['orderId', 'sku'].forEach((field) => {
+      const value = fieldValue(entry, field)
+      if (value && !isValidOrderId(value)) {
+        errors.push(`${field} must be 16 digits (e.g. 123-12345-12345678)`)
+      }
+    })
 
     if (!DATE_PATTERN.test(entry.purchaseDate)) {
       errors.push('Purchase date must be written as yyyy-mm-dd')

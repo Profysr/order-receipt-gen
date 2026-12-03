@@ -76,7 +76,8 @@ export function createEmptyItem() {
     sku: '',
     orderItemId: '',
     quantity: 1,
-    unitPrice: ''
+    unitPrice: '',
+    transparency: true
   }
 }
 
@@ -94,7 +95,8 @@ export function orderToDraft(order) {
     sku: item.sku || '',
     orderItemId: item.order_item_id || '',
     quantity: item.quantity || 0,
-    unitPrice: fromCents(item.unit_price)
+    unitPrice: fromCents(item.unit_price),
+    transparency: item.transparency ?? true
   }))
 
   return {
@@ -148,7 +150,8 @@ export function draftToPayload(draft, id) {
       orderItemId: item.orderItemId || '',
       quantity: Number(item.quantity) || 0,
       unitPrice: toCents(item.unitPrice, 'Unit price'),
-      productImage: item.productImage || ''
+      productImage: item.productImage || '',
+      transparency: item.transparency
     }))
   }
 }
@@ -178,6 +181,29 @@ export function createEmptyDraft({ orderId = '', date = '' } = {}) {
 
 export function formatMoney(cents) {
   return `$${fromCents(cents)}`
+}
+
+// Order ID / SKU pattern: exactly 16 digits, shown in the preview grouped as
+// 3-5-8 with dashes, e.g. 1231234512345678 → 123-12345-12345678. Values that
+// aren't 16 digits (already-formatted Amazon IDs, letters, etc.) pass through
+// unchanged so existing orders are never re-formatted or rejected by the view.
+export const ORDER_ID_DIGITS = 16
+
+export function formatOrderId(value) {
+  const digits = String(value ?? '').replace(/\D/g, '')
+  if (digits.length !== ORDER_ID_DIGITS) return value
+  return `${digits.slice(0, 3)}-${digits.slice(3, 8)}-${digits.slice(8)}`
+}
+
+export function isValidOrderId(value) {
+  const text = String(value ?? '').trim()
+  if (!text) return false
+  const digits = text.replace(/\D/g, '')
+  // Real Amazon IDs/SKUs carry letters and dashes (e.g. VY-NQQG-83TI), so a
+  // value that isn't purely digits is accepted as entered.
+  if (digits.length !== text.length) return true
+  // Purely digit input must be exactly 16 digits to format as 3-5-8.
+  return digits.length === ORDER_ID_DIGITS
 }
 
 /**

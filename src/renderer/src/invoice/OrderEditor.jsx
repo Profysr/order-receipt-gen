@@ -2,11 +2,23 @@ import { useCallback, useState } from 'react'
 import { Tabs } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { notifications } from '@mantine/notifications'
+import { isValidOrderId } from '../../../shared/order.js'
 import OrderForm from './OrderForm.jsx'
 import OrderPreview from './OrderPreview.jsx'
 
 function requiredValue(label) {
   return (value) => (String(value ?? '').trim() ? null : `${label} is required`)
+}
+
+function orderIdValue(label) {
+  return (value) => {
+    const missing = requiredValue(label)(value)
+    if (missing) return missing
+    if (!isValidOrderId(value)) {
+      return `${label} must be 16 digits (e.g. 123-12345-12345678)`
+    }
+    return null
+  }
 }
 
 function priceValue(label) {
@@ -49,7 +61,7 @@ export default function OrderEditor({
     mode: 'controlled',
     initialValues,
     validate: {
-      orderId: requiredValue('Order ID'),
+      orderId: orderIdValue('Order ID'),
       senderName: requiredValue('Sender name'),
       senderZip: requiredValue('Sender zip code'),
       shippingDate: requiredValue('Shipping date'),
@@ -64,7 +76,7 @@ export default function OrderEditor({
       tax: priceValue('Tax'),
       'items.0.productName': requiredValue('Product name'),
       'items.0.asin': requiredValue('ASIN'),
-      'items.0.sku': requiredValue('SKU'),
+      'items.0.sku': orderIdValue('SKU'),
       'items.0.orderItemId': requiredValue('Order item ID'),
       'items.0.quantity': quantityValue,
       'items.0.unitPrice': priceValue('Unit price')

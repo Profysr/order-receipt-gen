@@ -1,4 +1,4 @@
-import { formatDate } from "../../../../../shared/order.js";
+import { formatDate, formatOrderId } from "../../../../../shared/order.js";
 import "./OrderDetails.css";
 
 function firstWord(value) {
@@ -68,7 +68,7 @@ export default function OrderDetails({ order = {} }) {
                   dir="ltr"
                   className="a-text-bold"
                 >
-                  {order.orderId || "—"}
+                  {formatOrderId(order.orderId) || "—"}
                 </span>
                 <span>
                   <i
