@@ -7,7 +7,8 @@ Built on the same stack as the Invoice Generator app (Electron + Vite + React 19
 ## Stack
 
 - Electron 45, Vite 8, React 19, Mantine 9
-- `node:sqlite` — orders stored in `%APPDATA%\amazon-order-preview\database\orders.sqlite`
+- `node:sqlite` — orders stored in Electron's userData folder: `%APPDATA%\<app name>\database\orders.sqlite`
+  (`arp` in dev, from the `name` field in `package.json`)
 - `electron-builder` — NSIS + portable Windows installer
 
 ## Commands
@@ -33,6 +34,13 @@ $env:AMZ_APP_SMOKE_TEST='1'; npx electron .
 
 ## Data model
 
+> **Warning — the data folder name is an accident of `package.json`.**
+> `%APPDATA%\<app name>` comes from the `name` field in `package.json` (`arp` in dev). Rename the
+> app, or run it under a different name, and it silently starts with an empty database and an empty
+> image folder while the old data stays behind. Pin it with
+> `app.setPath('userData', join(app.getPath('appData'), 'amazon-order-preview'))` before shipping
+> (move the existing folder across first, or the saved orders and images stay behind).
+
 Money is stored as integer **minor units (cents)** so amounts never drift, matching
 the Invoice Generator app. `src/shared/order.js` owns the mapping in both directions:
 
@@ -49,16 +57,17 @@ Images are **files**, not database blobs:
 
 - The renderer decodes the picked PNG/JPG, resizes it (long edge ≤ 1000 px) and re-encodes it
   as **WebP** with a canvas — one format on disk, no image library in the app.
-- The file is written to `%APPDATA%\amazon-order-preview\images\<uuid>.webp`; the database only
-  keeps the relative path (`images/<uuid>.webp`).
+- The file is written to `<userData>\images\<uuid>.webp` (`%APPDATA%\arp\images\…` in dev); the
+  database only keeps the relative path (`images/<uuid>.webp`).
 - The main process serves them to the renderer over the `amz-img://` scheme.
 - Chromium blocks CORS for custom schemes, so the images load as plain `<img src>` only. The
-  PNG/JPEG export must read the bytes over IPC and draw them from a `blob:` URL, otherwise the
-  canvas is tainted and `toDataURL()` fails.
+  PNG/JPEG export reads the bytes over IPC (`image:read`) and swaps them in as a `data:` URI
+  before capture — html-to-image's own `fetch()` of an `amz-img://` URL fails, which would
+  silently drop the photo from the export.
 - Limits: 5 MB input, 2 MB stored, PNG/JPG input only (checked by magic bytes).
 - Files are deleted when the order is deleted or the image is replaced or removed; a sweep at
   startup deletes files no order refers to any more.
-- Back up the whole `amazon-order-preview` folder — copying `orders.sqlite` alone loses the images.
+- Back up the whole userData folder — copying `orders.sqlite` alone loses the images.
 
 ## Current scope (this cycle)
 

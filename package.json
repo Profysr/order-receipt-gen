@@ -16,7 +16,10 @@
       "package.json"
     ],
     "win": {
-      "target": ["nsis", "portable"]
+      "target": [
+        "nsis",
+        "portable"
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -42,6 +45,7 @@
     "@mantine/notifications": "^9.8.1",
     "@tabler/icons-react": "^3.52.0",
     "exceljs": "^4.4.0",
+    "html-to-image": "^1.11.13",
     "sqlite": "^5.1.1"
   },
   "devDependencies": {
