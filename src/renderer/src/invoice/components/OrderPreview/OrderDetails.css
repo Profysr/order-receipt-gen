@@ -1,0 +1,29 @@
+/* Order details block: the "Order details" toolbar plus the order summary and
+ * ship-to boxes. Built from the captured Seller Central markup
+ * (code/order details header.html, code/order details.html).
+ */
+
+/* The rule between the order id and "Your Seller Order ID". */
+.order-preview .order-details .a-icon-text-separator {
+  display: inline-block;
+  width: 1px;
+  height: 14px;
+  margin: -2px 9px 0;
+  vertical-align: middle;
+  background-color: #ddd;
+}
+
+/* The captured page shows white pills with a #888c8c border and a dark
+ * "go back to order list" pill; the extracted stylesheet paints every
+ * .a-button-inner teal, so restore the captured colours here. */
+.order-preview .order-details .a-button-inner {
+  background: transparent !important;
+}
+
+.order-preview .order-details .a-button-text {
+  color: #0f1111 !important;
+}
+
+.order-preview .order-details .a-button-search .a-button-text {
+  color: #fff !important;
+}

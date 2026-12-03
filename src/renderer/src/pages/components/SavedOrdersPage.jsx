@@ -16,8 +16,9 @@ import {
   Tooltip
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconAlertCircle, IconEye, IconPencil, IconRefresh, IconSearch, IconTrash } from '@tabler/icons-react'
-import { formatMoney } from '../../../../shared/order.js'
+import { IconAlertCircle, IconDownload, IconEye, IconPencil, IconRefresh, IconSearch /*, IconTrash */ } from '@tabler/icons-react'
+import { formatMoney, orderToDraft } from '../../../../shared/order.js'
+import { exportFileName, exportOrderImage } from '../../invoice/exportImage.jsx'
 import OrderPreview from '../../invoice/OrderPreview.jsx'
 import './SavedOrdersPage.css'
 
@@ -102,16 +103,32 @@ function SavedOrdersPage({ onEdit }) {
     onEdit(row)
   })
 
-  const handleDelete = guard(async (row) => {
-    if (!window.confirm(`Delete order ${row.order_number}?`)) return
+  const handleDownload = guard(async (row) => {
+    const draft = orderToDraft(row)
+    const blob = await exportOrderImage(draft)
+    const result = await window.orderApi.exportImage({
+      bytes: new Uint8Array(await blob.arrayBuffer()),
+      name: exportFileName(draft)
+    })
+    if (result.canceled) return
+    notifications.show({
+      color: 'green',
+      title: 'Image saved',
+      message: result.path
+    })
+  })
+
+  // Delete disabled — commented out so it can be reverted.
+  /*  const handleDelete = guard(async (row) => {
+    if (!window.confirm(`Delete order ${row.order_id}?`)) return
     await window.orderApi.deleteOrder(row.id)
     refresh()
     notifications.show({
       color: 'green',
       title: 'Order deleted',
-      message: `${row.order_number} was removed.`
+      message: `${row.order_id} was removed.`
     })
-  })
+  } */
 
   if (loadError) {
     return (
@@ -204,26 +221,28 @@ function SavedOrdersPage({ onEdit }) {
           <Table highlightOnHover verticalSpacing="xs" horizontalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Order #</Table.Th>
-                <Table.Th>Date</Table.Th>
-                <Table.Th>Tracking #</Table.Th>
-                <Table.Th>Buyer</Table.Th>
-                <Table.Th>Shipping address</Table.Th>
-                <Table.Th style={{ textAlign: 'right' }}>Grand total</Table.Th>
+                <Table.Th>Order ID</Table.Th>
+                <Table.Th>Purchase date</Table.Th>
+                <Table.Th>Tracking ID</Table.Th>
+                <Table.Th>Customer</Table.Th>
+                <Table.Th>Destination</Table.Th>
+                <Table.Th style={{ textAlign: 'right' }}>Refund</Table.Th>
                 <Table.Th style={{ textAlign: 'right' }}>Actions</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {rows.map((order) => (
                 <Table.Tr key={order.id}>
-                  <Table.Td className="saved-orders-number">{order.order_number}</Table.Td>
-                  <Table.Td>{order.order_date}</Table.Td>
-                  <Table.Td>{order.tracking_number}</Table.Td>
-                  <Table.Td>{order.buyer_name}</Table.Td>
-                  <Table.Td>{order.shipping_address}</Table.Td>
-                  <Table.Td style={{ textAlign: 'right' }}>
-                    {formatMoney(order.grand_total)}
+                  <Table.Td className="saved-orders-number">{order.order_id}</Table.Td>
+                  <Table.Td>{order.purchase_date}</Table.Td>
+                  <Table.Td>{order.tracking_id}</Table.Td>
+                  <Table.Td>{order.customer_name}</Table.Td>
+                  <Table.Td>
+                    {[order.dest_street, order.dest_state, order.dest_zip]
+                      .filter(Boolean)
+                      .join(', ')}
                   </Table.Td>
+                  <Table.Td style={{ textAlign: 'right' }}>{formatMoney(order.refund)}</Table.Td>
                   <Table.Td style={{ textAlign: 'right' }}>
                     <Group gap={4} justify="flex-end" wrap="nowrap">
                       <Tooltip label="View" withArrow>
@@ -231,7 +250,7 @@ function SavedOrdersPage({ onEdit }) {
                           variant="subtle"
                           color="gray"
                           size="sm"
-                          aria-label={`View ${order.order_number}`}
+                          aria-label={`View ${order.order_id}`}
                           disabled={working}
                           onClick={() => handleView(order)}
                         >
@@ -243,25 +262,39 @@ function SavedOrdersPage({ onEdit }) {
                           variant="subtle"
                           color="gray"
                           size="sm"
-                          aria-label={`Edit ${order.order_number}`}
+                          aria-label={`Edit ${order.order_id}`}
                           disabled={working}
                           onClick={() => handleEdit(order)}
                         >
                           <IconPencil size={16} stroke={1.5} />
                         </ActionIcon>
                       </Tooltip>
-                      <Tooltip label="Delete" withArrow>
+                      <Tooltip label="Download" withArrow>
                         <ActionIcon
                           variant="subtle"
-                          color="red"
+                          color="gray"
                           size="sm"
-                          aria-label={`Delete ${order.order_number}`}
+                          aria-label={`Download ${order.order_id}`}
                           disabled={working}
-                          onClick={() => handleDelete(order)}
+                          onClick={() => handleDownload(order)}
                         >
-                          <IconTrash size={16} stroke={1.5} />
+                          <IconDownload size={16} stroke={1.5} />
                         </ActionIcon>
                       </Tooltip>
+                      {/* Delete disabled — commented out so it can be reverted.
+                        <Tooltip label="Delete" withArrow>
+                          <ActionIcon
+                            variant="subtle"
+                            color="red"
+                            size="sm"
+                            aria-label={`Delete ${order.order_id}`}
+                            disabled={working}
+                            onClick={() => handleDelete(order)}
+                          >
+                            <IconTrash size={16} stroke={1.5} />
+                          </ActionIcon>
+                        </Tooltip>
+                      */}
                     </Group>
                   </Table.Td>
                 </Table.Tr>
@@ -291,11 +324,12 @@ function SavedOrdersPage({ onEdit }) {
       <Modal
         opened={Boolean(viewing)}
         onClose={() => setViewing(null)}
-        title={viewing?.order_number || 'Order'}
-        size={720}
-        centered
+        title={viewing?.order_id || 'Order'}
+        size="90vw"
+        yOffset="2dvh"
+        xOffset="5vw"
       >
-        {viewing && <OrderPreview order={viewing} />}
+        {viewing && <OrderPreview order={orderToDraft(viewing)} />}
       </Modal>
     </Paper>
   )

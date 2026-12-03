@@ -1,6 +1,7 @@
 import '@mantine/core/styles.css'
 import '@mantine/notifications/styles.css'
 import './styles.css'
+import './invoice/order-preview.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

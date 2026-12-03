@@ -11,10 +11,10 @@ import {
   Tooltip
 } from '@mantine/core'
 import { IconAlertCircle, IconPencil } from '@tabler/icons-react'
+import { computeTotals, formatMoney } from '../../../../shared/order.js'
 
-function money(value) {
-  const text = String(value ?? '').trim()
-  return text ? `$${text}` : '—'
+function destination(entry) {
+  return [entry.destStreet, entry.destState, entry.destZip].filter(Boolean).join(', ') || '—'
 }
 
 export const PreviewTable = memo(function PreviewTable({
@@ -42,12 +42,12 @@ export const PreviewTable = memo(function PreviewTable({
           <Table.Thead>
             <Table.Tr>
               <Table.Th style={{ width: 40 }}>✓</Table.Th>
-              <Table.Th>Order #</Table.Th>
-              <Table.Th>Date</Table.Th>
-              <Table.Th>Tracking #</Table.Th>
-              <Table.Th>Buyer</Table.Th>
-              <Table.Th>Shipping address</Table.Th>
-              <Table.Th style={{ textAlign: 'right' }}>Grand total</Table.Th>
+              <Table.Th>Order ID</Table.Th>
+              <Table.Th>Purchase date</Table.Th>
+              <Table.Th>Tracking ID</Table.Th>
+              <Table.Th>Customer</Table.Th>
+              <Table.Th>Destination</Table.Th>
+              <Table.Th style={{ textAlign: 'right' }}>Refund</Table.Th>
               <Table.Th style={{ width: 90, textAlign: 'right' }}>Action</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -59,7 +59,7 @@ export const PreviewTable = memo(function PreviewTable({
               return (
                 <Table.Tr
                   key={rowNumber}
-                  style={{ backgroundColor: result.isValid ? undefined : '#fee2e2' }}
+                  style={{ backgroundColor: result.isValid ? undefined : '#f7ecea' }}
                 >
                   <Table.Td>
                     <Checkbox
@@ -69,12 +69,14 @@ export const PreviewTable = memo(function PreviewTable({
                       size="xs"
                     />
                   </Table.Td>
-                  <Table.Td>{entry.orderNumber || '—'}</Table.Td>
-                  <Table.Td>{entry.orderDate ?? '-'}</Table.Td>
-                  <Table.Td>{entry.trackingNumber ?? '-'}</Table.Td>
-                  <Table.Td>{entry.buyerName ?? '-'}</Table.Td>
-                  <Table.Td>{entry.shippingAddress || '—'}</Table.Td>
-                  <Table.Td style={{ textAlign: 'right' }}>{money(entry.grandTotal)}</Table.Td>
+                  <Table.Td>{entry.orderId || '—'}</Table.Td>
+                  <Table.Td>{entry.purchaseDate ?? '—'}</Table.Td>
+                  <Table.Td>{entry.trackingId ?? '—'}</Table.Td>
+                  <Table.Td>{entry.customerName || '—'}</Table.Td>
+                  <Table.Td>{destination(entry)}</Table.Td>
+                  <Table.Td style={{ textAlign: 'right' }}>
+                    {formatMoney(computeTotals(entry).refund)}
+                  </Table.Td>
                   <Table.Td>
                     <Group gap={4} justify="flex-end" wrap="nowrap">
                       {!result.isValid && (
@@ -121,9 +123,9 @@ export const PreviewTable = memo(function PreviewTable({
         >
           <Stack p="md" gap="sm">
             <Group wrap="nowrap">
-              <IconAlertCircle size={16} stroke={1.5} color="#dc3545" style={{ flexShrink: 0 }} />
+              <IconAlertCircle size={16} stroke={1.5} color="#9b3b32" style={{ flexShrink: 0 }} />
               <Text fw={600} size="xs">
-                {errorRow.entry.trackingNumber || 'Unknown tracking'}
+                {errorRow.entry.trackingId || 'Unknown tracking'}
               </Text>
             </Group>
             <Stack gap="xs">
@@ -133,7 +135,7 @@ export const PreviewTable = memo(function PreviewTable({
                   p="xs"
                   radius="sm"
                   withBorder
-                  style={{ borderLeft: '3px solid #dc3545' }}
+                  style={{ borderLeft: '3px solid #9b3b32' }}
                 >
                   <Text size="xs">{error}</Text>
                 </Paper>

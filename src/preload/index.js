@@ -1,12 +1,36 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 contextBridge.exposeInMainWorld('orderApi', {
-  getAppInfo: () => ipcRenderer.invoke('app:info'),
   getBootstrap: () => ipcRenderer.invoke('order:bootstrap'),
   listOrders: (options) => ipcRenderer.invoke('order:list', options),
   getOrder: (id) => ipcRenderer.invoke('order:get', id),
   deleteOrder: (id) => ipcRenderer.invoke('order:delete', id),
   saveOrder: (payload) => ipcRenderer.invoke('order:save', payload),
+  saveImage: (bytes) => ipcRenderer.invoke('image:save', bytes),
+  readImage: (path) => ipcRenderer.invoke('image:read', path),
+  // Reads an image file from disk for the bulk product-image column.
+  readLocalImage: (path) => ipcRenderer.invoke('image:read-local', path),
+  // Picks the folder the exported previews are written to.
+  pickExportFolder: () => ipcRenderer.invoke('image:pick-folder'),
+  // Writes an exported preview image; picks a folder when none is given yet.
+  exportImage: (payload) => ipcRenderer.invoke('image:export', payload),
+  // Export batches: one per download run of the bulk screen.
+  createBatch: (payload) => ipcRenderer.invoke('batch:create', payload),
+  linkBatchOrders: (payload) => ipcRenderer.invoke('batch:link-orders', payload),
+  listBatches: (options) => ipcRenderer.invoke('batch:list', options),
+  getBatch: (id) => ipcRenderer.invoke('batch:get', id),
+  updateBatchProgress: (payload) => ipcRenderer.invoke('batch:update-progress', payload),
+  deleteBatch: (id) => ipcRenderer.invoke('batch:delete', id),
   getSpreadsheetTemplate: () => ipcRenderer.invoke('spreadsheet:template'),
-  parseSpreadsheet: (buffer) => ipcRenderer.invoke('spreadsheet:parse', { buffer })
+  parseSpreadsheet: (buffer) => ipcRenderer.invoke('spreadsheet:parse', { buffer }),
+  // Updates: main owns electron-updater, the renderer only invokes and listens.
+  checkForUpdates: () => ipcRenderer.invoke('updates:check'),
+  downloadAndInstall: () => ipcRenderer.invoke('updates:download-and-install'),
+  installNow: () => ipcRenderer.invoke('updates:install-now'),
+  // Returns an unsubscribe function, matching the other listener-style APIs.
+  onUpdateStatus: (callback) => {
+    const handler = (_event, payload) => callback(payload)
+    ipcRenderer.on('updates:install', handler)
+    return () => ipcRenderer.removeListener('updates:install', handler)
+  }
 })

@@ -1,11 +1,12 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Button, Group, Modal, Paper, Stack, Text, ThemeIcon } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconCloudUpload, IconDownload, IconFileTypeXls } from '@tabler/icons-react'
 import OrderEditor from '../invoice/OrderEditor.jsx'
-import OrderPreview from '../invoice/OrderPreview.jsx'
-import { createEmptyDraft } from '../../../shared/order.js'
+import { createEmptyDraft, createEmptyItem } from '../../../shared/order.js'
 import { useBulkOrders } from './bulk/useBulkOrders.js'
+import { useExport } from './bulk/useExport.js'
+import { ExportProgress } from './bulk/ExportProgress.jsx'
 import { PreviewTable } from './bulk/PreviewTable.jsx'
 import { ValidationPanel } from './bulk/ValidationPanel.jsx'
 
@@ -31,7 +32,7 @@ export default function BulkOrdersPage() {
     selectedValidRows,
     canDownload,
     editingRowNumber,
-    previewOrders,
+    savingEdit,
     handleTemplateDownload,
     handleFileChange,
     handleDrop,
@@ -40,12 +41,37 @@ export default function BulkOrdersPage() {
     handleToggleAll,
     handleEditStart,
     handleEditSave,
-    handleEditCancel,
-    handleDownloadSelected,
-    handlePreviewClose
+    handleEditCancel
   } = useBulkOrders(window.orderApi)
 
+  const {
+    status: exportStatus,
+    queue,
+    current,
+    total: exportTotal,
+    succeeded,
+    failed,
+    progress,
+    directory,
+    exportOrders,
+    retryFailed
+  } = useExport(window.orderApi)
+
   const fileInputRef = useRef(null)
+  const progressRef = useRef(null)
+
+  // The progress panel is the focus once the export runs.
+  useEffect(() => {
+    if (exportStatus !== 'exporting') return
+    progressRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [exportStatus])
+
+  // Sequential on purpose: one preview is rendered, captured and written at a
+  // time, and the folder is picked before the first one.
+  const handleDownloadSelected = useCallback(() => {
+    if (!canDownload) return
+    exportOrders(selectedValidRows)
+  }, [canDownload, exportOrders, selectedValidRows])
 
   const handleRemoveFileWithReset = useCallback(() => {
     handleRemoveFile()
@@ -68,13 +94,18 @@ export default function BulkOrdersPage() {
   // The entry currently being edited in the form modal.
   const editingEntry = validation?.rows.find((r) => r.rowNumber === editingRowNumber)?.entry ?? null
   const editInitialValues = editingEntry
-    ? { ...createEmptyDraft({ date: today() }), ...editingEntry, items: editingEntry.items ?? [] }
+    ? {
+        ...createEmptyDraft({ date: today() }),
+        ...editingEntry,
+        // The form edits a single item; imported rows carry the item inline.
+        items: editingEntry.items?.length ? editingEntry.items : [createEmptyItem()]
+      }
     : null
 
   const handleEditModalSave = useCallback(
-    (values) => {
+    async (values) => {
       if (!editingRowNumber) return
-      handleEditSave(editingRowNumber, values)
+      await handleEditSave(editingRowNumber, values)
     },
     [editingRowNumber, handleEditSave]
   )
@@ -118,13 +149,14 @@ export default function BulkOrdersPage() {
           style={{
             borderStyle: 'dashed',
             borderWidth: 1,
-            background: 'var(--mantine-color-default-hover)'
+            borderColor: 'var(--app-border-strong)',
+            background: 'var(--app-surface)'
           }}
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}
         >
           <Stack align="center" gap="sm">
-            <ThemeIcon size={48} radius="xl" variant="light" color="blue">
+            <ThemeIcon size={48} radius="xl" variant="light" color="pine">
               <IconCloudUpload size={25} />
             </ThemeIcon>
 
@@ -148,7 +180,7 @@ export default function BulkOrdersPage() {
             {!file ? (
               <Button
                 size="sm"
-                variant="light"
+                variant="default"
                 onClick={() => fileInputRef.current?.click()}
               >
                 Browse Files
@@ -203,6 +235,23 @@ export default function BulkOrdersPage() {
           </Stack>
         )}
 
+        {/* Export progress */}
+        {exportTotal > 0 && (
+          <div ref={progressRef}>
+            <ExportProgress
+              status={exportStatus}
+              queue={queue}
+              current={current}
+              total={exportTotal}
+              succeeded={succeeded}
+              failed={failed}
+              progress={progress}
+              directory={directory}
+              onRetry={retryFailed}
+            />
+          </div>
+        )}
+
         {/* Download actions */}
         {validRows.length > 0 && (
           <Paper withBorder radius="md" p="sm">
@@ -225,7 +274,8 @@ export default function BulkOrdersPage() {
                   size="sm"
                   leftSection={<IconDownload size={16} />}
                   onClick={handleDownloadSelected}
-                  disabled={!canDownload}
+                  disabled={!canDownload || exportStatus === 'exporting'}
+                  loading={exportStatus === 'exporting'}
                 >
                   Download Selected
                 </Button>
@@ -244,28 +294,16 @@ export default function BulkOrdersPage() {
         centered
       >
         {editInitialValues && (
-          <OrderEditor
-            key={editingRowNumber}
-            initialValues={editInitialValues}
-            onSave={handleEditModalSave}
-            submitLabel="Save"
-          />
+          <div className="bulk-edit-form">
+            <OrderEditor
+              key={editingRowNumber}
+              initialValues={editInitialValues}
+              onAction={handleEditModalSave}
+              action="save"
+              saving={savingEdit}
+            />
+          </div>
         )}
-      </Modal>
-
-      {/* Preview modal: shows the orders picked for download. */}
-      <Modal
-        opened={Boolean(previewOrders)}
-        onClose={handlePreviewClose}
-        title="Order preview"
-        size="lg"
-        centered
-      >
-        <Stack gap="md">
-          {previewOrders?.map((order, index) => (
-            <OrderPreview key={index} order={order} />
-          ))}
-        </Stack>
       </Modal>
     </Paper>
   )

@@ -1,0 +1,55 @@
+/* Order contents block: the item table from the captured Seller Central page
+ * (code/complete.html).
+ */
+
+/* AUI's table rules live in a stylesheet that was not captured, so the browser
+ * defaults leak through: headers come out centred and the cells baseline
+ * aligned. The captured page keeps the headers over their column (left, except
+ * the right aligned unit price) and every cell top aligned. */
+.order-preview .order-contents .a-keyvalue th {
+  text-align: left;
+  vertical-align: top;
+}
+
+.order-preview .order-contents .a-keyvalue td {
+  vertical-align: top;
+}
+
+/* The captured page shows a 64px product thumbnail in this table. */
+.order-preview .order-contents .preview-image {
+  width: 64px;
+  height: 64px;
+}
+
+/* Transparency badge: the captured page shows the badge image with a popover
+ * caret, not a text button. */
+.order-preview .order-contents .a-popover-trigger {
+  display: inline-block;
+  min-height: 24px;
+  color: #2162a1;
+}
+
+.order-preview .order-contents tbody {
+  vertical-align: top;
+}
+
+.order-preview .order-contents .a-transparency-badge {
+  display: inline-block;
+  position: relative;
+  vertical-align: middle;
+  width: 84px;
+  height: 18px;
+  margin: 6px 0 0;
+  background-image: url("./transparency-badge.png");
+  background-repeat: no-repeat;
+  background-size: 84px 18px;
+}
+
+.order-preview .order-contents .a-icon-popover {
+  display: inline-block;
+  vertical-align: text-top;
+  width: 16px;
+  height: 16px;
+  background-image: url("./popover-caret.png");
+  background-repeat: no-repeat;
+}

@@ -47,10 +47,10 @@ export const ValidationPanel = memo(function ValidationPanel({ validation }) {
           withBorder
           p="sm"
           radius="sm"
-          style={{ borderLeft: '3px solid #dc3545' }}
+          style={{ borderLeft: '3px solid #9b3b32' }}
         >
           <Group gap="xs" wrap="nowrap" align="flex-start">
-            <IconAlertCircle size={16} stroke={1.5} color="#dc3545" style={{ flexShrink: 0 }} />
+            <IconAlertCircle size={16} stroke={1.5} color="#9b3b32" style={{ flexShrink: 0 }} />
             <Text size="xs">{error}</Text>
           </Group>
         </Paper>
@@ -62,10 +62,10 @@ export const ValidationPanel = memo(function ValidationPanel({ validation }) {
           withBorder
           p="sm"
           radius="sm"
-          style={{ borderLeft: '3px solid #f08c00' }}
+          style={{ borderLeft: '3px solid #a87c33' }}
         >
           <Group gap="xs" wrap="nowrap" align="flex-start">
-            <IconInfoCircle size={16} stroke={1.5} color="#f08c00" style={{ flexShrink: 0 }} />
+            <IconInfoCircle size={16} stroke={1.5} color="#a87c33" style={{ flexShrink: 0 }} />
             <Text size="xs">{warning}</Text>
           </Group>
         </Paper>

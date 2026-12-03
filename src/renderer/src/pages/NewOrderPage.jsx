@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Flex, Loader, Modal } from '@mantine/core'
+import { Alert, Button, Flex, Loader } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle } from '@tabler/icons-react'
 import OrderEditor from '../invoice/OrderEditor.jsx'
-import OrderPreview from '../invoice/OrderPreview.jsx'
+import { exportFileName, exportOrderImage } from '../invoice/exportImage.jsx'
 import { createEmptyDraft, draftToPayload, orderToDraft } from '../../../shared/order.js'
 
 function createId() {
@@ -22,13 +22,12 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
   const today = localDateParts().date
   const initialValues = editOrder
     ? { ...createEmptyDraft({ date: today }), ...orderToDraft(editOrder) }
-    : createEmptyDraft({ orderNumber: bootstrap?.orderNumber || '', date: today })
+    : createEmptyDraft({ date: today })
 
   const [orderId, setOrderId] = useState(() => editOrder?.id ?? createId())
   const [saving, setSaving] = useState(false)
-  const [previewDraft, setPreviewDraft] = useState(null)
 
-  const handleSave = useCallback(
+  const handleAction = useCallback(
     async (values) => {
       let payload
       try {
@@ -49,7 +48,7 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
         notifications.show({
           color: 'green',
           title: 'Order saved',
-          message: `Saved ${result.order.order_number}`
+          message: `Saved ${result.order.order_id}`
         })
       } catch (error) {
         notifications.show({
@@ -60,31 +59,41 @@ export function NewOrderEditor({ bootstrap, editOrder = null }) {
       } finally {
         setSaving(false)
       }
+
+      // Export the complete preview next to the saved order.
+      try {
+        const blob = await exportOrderImage(values)
+        const exported = await window.orderApi.exportImage({
+          bytes: new Uint8Array(await blob.arrayBuffer()),
+          name: exportFileName(values)
+        })
+        if (!exported.canceled) {
+          notifications.show({
+            color: 'green',
+            title: 'Preview exported',
+            message: exported.path
+          })
+        }
+      } catch (error) {
+        notifications.show({
+          color: 'red',
+          title: 'Export failed',
+          message: error instanceof Error ? error.message : String(error)
+        })
+      }
     },
     [orderId]
   )
 
   return (
-    <>
-      <div className="app-content-panel">
-        <OrderEditor
-          initialValues={initialValues}
-          onSave={handleSave}
-          onPreview={setPreviewDraft}
-          saving={saving}
-        />
-      </div>
-
-      <Modal
-        opened={Boolean(previewDraft)}
-        onClose={() => setPreviewDraft(null)}
-        title="Order preview"
-        size="lg"
-        centered
-      >
-        <OrderPreview order={previewDraft} />
-      </Modal>
-    </>
+    <div className="app-content-panel">
+      <OrderEditor
+        initialValues={initialValues}
+        onAction={handleAction}
+        action="download"
+        saving={saving}
+      />
+    </div>
   )
 }
 
@@ -133,7 +142,7 @@ export function NewOrderPage({ editOrder = null }) {
 
   return (
     <NewOrderEditor
-      key={`${bootstrap.orderNumber}-${attempt}-${editOrder?.id ?? 'new'}`}
+      key={`${attempt}-${editOrder?.id ?? 'new'}`}
       bootstrap={bootstrap}
       editOrder={editOrder}
     />

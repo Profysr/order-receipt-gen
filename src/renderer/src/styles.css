@@ -1,3 +1,26 @@
+/* ---- Palette ----
+   Warm neutral canvas, near-white surfaces, one deep pine accent. */
+:root {
+  --app-canvas: #f1efea;
+  --app-surface: #fbfaf8;
+  --app-section: #f5f3ef;
+  --app-border: #e2ddd5;
+  --app-border-strong: #d6d0c6;
+  --app-text: #2b2724;
+  --app-text-muted: #6e675e;
+  --app-accent: #2f5d50;
+  --app-accent-soft: #e7eeeb;
+}
+
+/* Mantine scopes its own colour variables to the colour-scheme attribute,
+   so the overrides need the same selector to win. */
+:root[data-mantine-color-scheme='light'] {
+  --mantine-color-text: var(--app-text);
+  --mantine-color-dimmed: var(--app-text-muted);
+  --mantine-color-placeholder: #a49c91;
+  --mantine-color-anchor: var(--app-accent);
+}
+
 html,
 body,
 #root {
@@ -7,7 +30,8 @@ body,
 
 body {
   overflow: hidden;
-  background: #eef0f3;
+  background: var(--app-canvas);
+  color: var(--app-text);
 }
 
 /* Row: sidebar on the left, main area filling the rest. */
@@ -16,7 +40,7 @@ body {
   flex-direction: row;
   height: 100vh;
   overflow: hidden;
-  background: #eef0f3;
+  background: var(--app-canvas);
 }
 
 /* Column: the workspace fills the main area. */
@@ -36,17 +60,31 @@ body {
   flex: 0 0 220px;
   height: 100%;
   overflow: hidden;
-  border-right: 1px solid #e2e5e9;
-  background: #ffffff;
+  border-right: 1px solid var(--app-border);
+  background: var(--app-surface);
+  transition: width 150ms ease, flex-basis 150ms ease;
+}
+
+/* Collapsed: icons only, the freed width goes to the main area. */
+.app-sidebar[data-collapsed='true'] {
+  width: 56px;
+  flex: 0 0 56px;
 }
 
 .app-brand {
+  display: flex;
+  align-items: center;
   padding: 18px 16px;
   font-size: 15px;
   font-weight: 600;
-  color: #1f2937;
-  border-bottom: 1px solid #eef0f3;
+  color: var(--app-text);
+  border-bottom: 1px solid var(--app-border);
   flex: 0 0 auto;
+}
+
+.app-sidebar[data-collapsed='true'] .app-brand {
+  padding: 18px 0;
+  justify-content: center;
 }
 
 .app-workspace {
@@ -54,7 +92,7 @@ body {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  background: #eef0f3;
+  background: var(--app-canvas);
 }
 
 /* A page sits on the gray workspace; its own card provides the surface. */
@@ -62,12 +100,191 @@ body {
   margin: 24px;
 }
 
-/* White card the form sits on. */
+/* The history page stacks its tables: saved orders above, batches below. */
+.history-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* White card the form sits on. It is the scroll container, so the form
+   scrolls inside the card instead of the whole workspace. The top padding
+   belongs to the sticky header, otherwise content slides through the gap
+   above the pinned bar. */
 .app-content-panel {
   margin: 24px;
-  padding: 24px;
-  border: 1px solid #e2e5e9;
-  border-radius: 8px;
+  padding: 0 24px 24px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-surface);
+  /* Pinned header bar must match the card background. */
+  --form-header-bg: var(--app-surface);
+}
+
+/* Sidebar navigation */
+.app-nav-link {
+  border-radius: 4px;
+  color: var(--app-text-muted);
+  font-weight: 500;
+}
+.app-nav-link:hover {
+  background: var(--app-section);
+  color: var(--app-text);
+}
+
+.app-nav-link[data-active] {
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-weight: 600;
+}
+
+/* Icon-only links while the sidebar is collapsed. */
+.app-sidebar[data-collapsed='true'] .app-nav-body {
+  display: none;
+}
+
+.app-sidebar[data-collapsed='true'] .app-nav-section {
+  margin-inline-end: 0;
+}
+
+.app-sidebar[data-collapsed='true'] .app-nav-link {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* ---- Order form sections ----
+   One container per section: hairline border, warm fill, accent rule on the
+   heading. The inputs stay flat inside it. */
+
+/* Sticky form header: the tabs and the primary action stay visible while the
+   form scrolls. The padding replaces the header margin, so the pinned bar has
+   room above and below it. */
+.order-form-header {
+  position: sticky;
+  top: var(--form-header-top, 0);
+  z-index: 2;
+  padding-block: 16px 12px;
+  background: var(--form-header-bg, var(--mantine-color-body));
+  box-shadow: 0 1px 0 var(--app-border);
+}
+
+/* In the bulk edit modal the modal title bar is sticky too, so the form
+   header has to pin below it (Mantine modal header min-height: 60px). */
+.bulk-edit-form {
+  --form-header-top: 60px;
+}
+.mantine-InputWrapper-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--app-text-muted);
+  margin-bottom: 4px;
+}
+
+.order-section {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-section);
+}
+
+.order-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--app-text);
+}
+
+.order-section-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--app-accent);
+}
+
+/* Item section: image upload on the left, item fields on the right. */
+.item-layout {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 10px;
+  align-items: stretch;
+}
+
+.item-layout .item-image {
+  display: flex;
+  min-width: 0;
+}
+
+.item-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.item-fields > div {
+  min-width: 0;
+}
+
+/* The product name needs the full row. */
+.field-product-name {
+  grid-column: 1 / -1;
+}
+
+/* Image upload: neutral, dashed, aligned with the input block beside it. */
+.image-upload-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--app-text-muted);
+  margin-bottom: 4px;
+}
+
+.image-upload {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--app-border-strong);
+  border-radius: 6px;
+  background: var(--app-surface);
+}
+
+.image-upload-preview {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border: 1px solid var(--app-border);
+  border-radius: 4px;
   background: #ffffff;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
+/* Responsive layout */
+@media (max-width: 900px) {
+  .item-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .item-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Check-for-updates control, pinned under the sidebar nav. */
+.app-updates {
+  flex: 0 0 auto;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--app-border);
+}
+
+.app-sidebar[data-collapsed='true'] .app-updates {
+  padding: 8px 6px 12px;
 }

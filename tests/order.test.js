@@ -1,6 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { toCents, fromCents, orderToDraft, draftToPayload, formatMoney } from '../src/shared/order.js'
+import {
+  toCents,
+  fromCents,
+  computeTotals,
+  computePayloadTotals,
+  orderToDraft,
+  draftToPayload,
+  formatMoney,
+  formatDate
+} from '../src/shared/order.js'
 
 test('toCents parses amounts without float drift', () => {
   assert.equal(toCents('73.60'), 7360)
@@ -22,81 +31,164 @@ test('fromCents and formatMoney render amounts', () => {
   assert.equal(formatMoney(0), '$0.00')
 })
 
+test('formatDate renders a stored date as the Amazon label', () => {
+  assert.equal(formatDate('2026-10-27'), 'Tue, Oct 27, 2026')
+  assert.equal(formatDate(''), '—')
+  assert.equal(formatDate('not a date'), 'not a date')
+})
+
+test('subtotal is quantity × unit price and refund is subtotal + tax', () => {
+  const totals = computeTotals({
+    tax: '5.44',
+    items: [{ quantity: 2, unitPrice: '67.99' }]
+  })
+
+  assert.equal(totals.subtotal, 13598)
+  assert.equal(totals.tax, 544)
+  assert.equal(totals.refund, 14142)
+})
+
+test('computePayloadTotals derives the totals from the stored line items', () => {
+  const items = [
+    { quantity: 2, unitPrice: 2500 },
+    { quantity: 1, unitPrice: 1299 }
+  ]
+
+  assert.deepEqual(computePayloadTotals({ tax: 561 }, items), {
+    subtotal: 6299,
+    tax: 561,
+    refund: 6860
+  })
+})
+
+test('computePayloadTotals ignores the totals the renderer sent', () => {
+  const totals = computePayloadTotals({ tax: 100, subtotal: 999999, refund: 999999 }, [
+    { quantity: 1, unitPrice: 2500 }
+  ])
+
+  assert.equal(totals.subtotal, 2500)
+  assert.equal(totals.refund, 2600)
+})
+
 test('draftToPayload converts form values to cents', () => {
   const payload = draftToPayload(
     {
-      orderNumber: '113-1',
-      trackingNumber: '1Z9',
-      orderDate: '2026-12-02',
-      buyerName: 'Danielle',
-      shippingAddress: '123 Main St',
-      paymentMethod: 'Credit card',
-      itemsTotal: '67.99',
-      tax: '5.61',
-      grandTotal: '73.60',
-      items: [{ product: 'Mouse', quantity: 2, price: '25.00', productImage: 'data:image/png;base64,AAA' }]
+      orderId: '111-5182195-7461851',
+      senderName: 'EPIC TRADINGS LLC',
+      senderZip: '30253-5029',
+      shippingDate: '2026-10-27',
+      expectedDelivery: '2026-11-04',
+      purchaseDate: '2026-10-26',
+      customerName: 'Corrie MacAllister',
+      destStreet: 'Loon Lake',
+      destState: 'WA',
+      destZip: '99148-9625',
+      shippingService: 'USPS Priority Mail',
+      trackingId: '9201990367007536409945',
+      tax: '5.44',
+      items: [
+        {
+          productName: 'Mouse',
+          asin: 'B0GGJHDKN2',
+          sku: 'VY-NQQG-83TI',
+          orderItemId: '173396920676201',
+          quantity: 2,
+          unitPrice: '25.00',
+          productImage: 'images/abc.jpg'
+        }
+      ]
     },
     'order-1'
   )
 
   assert.equal(payload.order.id, 'order-1')
-  assert.equal(payload.order.itemsTotal, 6799)
-  assert.equal(payload.order.tax, 561)
-  assert.equal(payload.order.grandTotal, 7360)
-  assert.equal(payload.items[0].price, 2500)
+  assert.equal(payload.order.orderId, '111-5182195-7461851')
+  assert.equal(payload.order.destState, 'WA')
+  assert.equal(payload.order.subtotal, 5000)
+  assert.equal(payload.order.tax, 544)
+  assert.equal(payload.order.refund, 5544)
+  assert.equal(payload.items[0].unitPrice, 2500)
   assert.equal(payload.items[0].quantity, 2)
-  assert.equal(payload.items[0].productImage, 'data:image/png;base64,AAA')
+  assert.equal(payload.items[0].asin, 'B0GGJHDKN2')
+  assert.equal(payload.items[0].productImage, 'images/abc.jpg')
 })
 
 test('orderToDraft maps a database row back to form values', () => {
   const draft = orderToDraft({
     id: 'order-1',
-    order_number: '113-1',
-    tracking_number: '1Z9',
-    order_date: '2026-12-02',
-    buyer_name: 'Danielle',
-    shipping_address: '123 Main St',
-    payment_method: 'Credit card',
-    items_total: 6799,
-    tax: 561,
-    grand_total: 7360,
+    order_id: '111-5182195-7461851',
+    sender_name: 'EPIC TRADINGS LLC',
+    sender_zip: '30253-5029',
+    shipping_date: '2026-10-27',
+    expected_delivery: '2026-11-04',
+    purchase_date: '2026-10-26',
+    customer_name: 'Corrie MacAllister',
+    dest_street: 'Loon Lake',
+    dest_state: 'WA',
+    dest_zip: '99148-9625',
+    shipping_service: 'USPS Priority Mail',
+    tracking_id: '9201990367007536409945',
+    tax: 544,
     items: [
       {
         id: 'item-1',
-        product: 'Mouse',
+        product_name: 'Mouse',
+        asin: 'B0GGJHDKN2',
+        sku: 'VY-NQQG-83TI',
+        order_item_id: '173396920676201',
         quantity: 2,
-        price: 2500,
-        product_image: 'data:image/png;base64,AAA'
+        unit_price: 2500,
+        product_image: 'images/abc.jpg'
       }
     ]
   })
 
-  assert.equal(draft.orderNumber, '113-1')
-  assert.equal(draft.trackingNumber, '1Z9')
-  assert.equal(draft.orderDate, '2026-12-02')
-  assert.equal(draft.buyerName, 'Danielle')
-  assert.equal(draft.shippingAddress, '123 Main St')
-  assert.equal(draft.paymentMethod, 'Credit card')
-  assert.equal(draft.itemsTotal, '67.99')
-  assert.equal(draft.tax, '5.61')
-  assert.equal(draft.grandTotal, '73.60')
-  assert.equal(draft.items[0].product, 'Mouse')
-  assert.equal(draft.items[0].price, '25.00')
-  assert.equal(draft.items[0].productImage, 'data:image/png;base64,AAA')
+  assert.equal(draft.orderId, '111-5182195-7461851')
+  assert.equal(draft.senderZip, '30253-5029')
+  assert.equal(draft.shippingDate, '2026-10-27')
+  assert.equal(draft.expectedDelivery, '2026-11-04')
+  assert.equal(draft.purchaseDate, '2026-10-26')
+  assert.equal(draft.customerName, 'Corrie MacAllister')
+  assert.equal(draft.destStreet, 'Loon Lake')
+  assert.equal(draft.destState, 'WA')
+  assert.equal(draft.destZip, '99148-9625')
+  assert.equal(draft.shippingService, 'USPS Priority Mail')
+  assert.equal(draft.trackingId, '9201990367007536409945')
+  assert.equal(draft.tax, '5.44')
+  assert.equal(draft.items[0].productName, 'Mouse')
+  assert.equal(draft.items[0].asin, 'B0GGJHDKN2')
+  assert.equal(draft.items[0].sku, 'VY-NQQG-83TI')
+  assert.equal(draft.items[0].orderItemId, '173396920676201')
+  assert.equal(draft.items[0].unitPrice, '25.00')
+  assert.equal(draft.items[0].productImage, 'images/abc.jpg')
 })
 
 test('a draft round-trips through the payload without losing data', () => {
   const original = {
-    orderNumber: '113-1',
-    trackingNumber: '1Z9',
-    orderDate: '2026-12-02',
-    buyerName: 'Danielle',
-    shippingAddress: '123 Main St',
-    paymentMethod: 'Credit card',
-    itemsTotal: '67.99',
-    tax: '5.61',
-    grandTotal: '73.60',
-    items: [{ product: 'Mouse', quantity: 2, price: '25.00', productImage: 'img' }]
+    orderId: '111-5182195-7461851',
+    senderName: 'EPIC TRADINGS LLC',
+    senderZip: '30253-5029',
+    shippingDate: '2026-10-27',
+    expectedDelivery: '2026-11-04',
+    purchaseDate: '2026-10-26',
+    customerName: 'Corrie MacAllister',
+    destStreet: 'Loon Lake',
+    destState: 'WA',
+    destZip: '99148-9625',
+    shippingService: 'USPS Priority Mail',
+    trackingId: '9201990367007536409945',
+    tax: '5.44',
+    items: [
+      {
+        productName: 'Mouse',
+        asin: 'B0GGJHDKN2',
+        sku: 'VY-NQQG-83TI',
+        orderItemId: '173396920676201',
+        quantity: 2,
+        unitPrice: '25.00',
+        productImage: 'images/abc.jpg'
+      }
+    ]
   }
 
   const payload = draftToPayload(original, 'id-1')
@@ -104,34 +196,45 @@ test('a draft round-trips through the payload without losing data', () => {
   // Simulate what SQLite hands back: snake_case columns, cents.
   const row = {
     id: 'id-1',
-    order_number: payload.order.orderNumber,
-    tracking_number: payload.order.trackingNumber,
-    order_date: payload.order.orderDate,
-    buyer_name: payload.order.buyerName,
-    shipping_address: payload.order.shippingAddress,
-    payment_method: payload.order.paymentMethod,
-    items_total: payload.order.itemsTotal,
+    order_id: payload.order.orderId,
+    sender_name: payload.order.senderName,
+    sender_zip: payload.order.senderZip,
+    shipping_date: payload.order.shippingDate,
+    expected_delivery: payload.order.expectedDelivery,
+    purchase_date: payload.order.purchaseDate,
+    customer_name: payload.order.customerName,
+    dest_street: payload.order.destStreet,
+    dest_state: payload.order.destState,
+    dest_zip: payload.order.destZip,
+    shipping_service: payload.order.shippingService,
+    tracking_id: payload.order.trackingId,
+    subtotal: payload.order.subtotal,
     tax: payload.order.tax,
-    grand_total: payload.order.grandTotal,
+    refund: payload.order.refund,
     items: payload.items.map((item) => ({
       id: 'i',
-      product: item.product,
+      product_name: item.productName,
+      asin: item.asin,
+      sku: item.sku,
+      order_item_id: item.orderItemId,
       quantity: item.quantity,
-      price: item.price,
+      unit_price: item.unitPrice,
       product_image: item.productImage
     }))
   }
 
   const draft = orderToDraft(row)
-  assert.deepEqual(
-    {
-      product: draft.items[0].product,
-      quantity: draft.items[0].quantity,
-      price: draft.items[0].price,
-      productImage: draft.items[0].productImage
-    },
-    original.items[0]
-  )
-  assert.equal(draft.itemsTotal, original.itemsTotal)
-  assert.equal(draft.grandTotal, original.grandTotal)
+  assert.deepEqual(draft.items[0], {
+    id: 'i',
+    productImage: 'images/abc.jpg',
+    productName: 'Mouse',
+    asin: 'B0GGJHDKN2',
+    sku: 'VY-NQQG-83TI',
+    orderItemId: '173396920676201',
+    quantity: 2,
+    unitPrice: '25.00'
+  })
+  assert.equal(draft.orderId, original.orderId)
+  assert.equal(draft.destState, original.destState)
+  assert.equal(draft.tax, original.tax)
 })

@@ -1,17 +1,18 @@
 // Validation for bulk order imports (.xlsx only).
 //
-// A row is normalized first (defaults, trimming), then checked. Normalized
-// rows use the order form's field names, so they map 1:1 onto the database
-// columns.
-import { REQUIRED_FIELDS } from '../../../../shared/bulk-template.js'
+// A row is normalized first (defaults, trimming, folding the item columns
+// into the single item of the order), then checked. Normalized rows use the
+// order form's field names, so they map 1:1 onto the database columns.
+import { ITEM_FIELDS, MAX_ROWS_PER_BATCH, REQUIRED_FIELDS } from '../../../../shared/bulk-template.js'
+import { TRACKING_MAX_LENGTH } from '../../../../shared/order.js'
+import { US_STATE_OPTIONS } from '../../../../shared/us-states.js'
 
 export { REQUIRED_FIELDS }
 
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/
 const TRACKING_PATTERN = /^[A-Za-z0-9]+$/
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
-
-const MAX_ROWS_PER_BATCH = 100
+const QUANTITY_PATTERN = /^\d+$/
 
 function requiredValue(value) {
   return String(value ?? '').trim().length > 0
@@ -23,14 +24,15 @@ function isValidAmount(value) {
   return AMOUNT_PATTERN.test(text)
 }
 
-function today() {
-  const date = new Date()
-  const pad = (part) => String(part).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+// The item columns live on the row itself; the draft keeps the single item
+// in `items[0]`.
+function fieldValue(entry, field) {
+  if (ITEM_FIELDS.includes(field)) return entry?.items?.[0]?.[field]
+  return entry?.[field]
 }
 
-// Apply defaults and normalize a raw imported row into the app's row shape.
-// Objects (the item list added by the edit modal) are kept as they are.
+// Normalize a raw imported row into the app's row shape. Rows that already
+// carry an item (edited in the form modal) are kept as is.
 export function normalizeEntry(raw) {
   const entry = {}
   Object.keys(raw ?? {}).forEach((key) => {
@@ -38,7 +40,14 @@ export function normalizeEntry(raw) {
     entry[key] = value && typeof value === 'object' ? value : String(value ?? '').trim()
   })
 
-  if (!entry.orderDate) entry.orderDate = today()
+  if (!Array.isArray(entry.items) || entry.items.length === 0) {
+    const item = { productImage: '' }
+    ITEM_FIELDS.forEach((field) => {
+      item[field] = entry[field] ?? ''
+      delete entry[field]
+    })
+    entry.items = [item]
+  }
 
   return entry
 }
@@ -71,29 +80,44 @@ export function validateOrderImport({ headers, rows, maxRows = MAX_ROWS_PER_BATC
     const errors = []
 
     REQUIRED_FIELDS.forEach((field) => {
-      if (!requiredValue(entry[field])) {
+      if (!requiredValue(fieldValue(entry, field))) {
         errors.push(`${field} is required`)
       }
     })
 
-    if (!isValidAmount(entry.itemsTotal)) {
-      errors.push('Items total must be a non-negative amount with up to two decimals')
+    if (!isValidAmount(fieldValue(entry, 'unitPrice'))) {
+      errors.push('Unit price must be a non-negative amount with up to two decimals')
     }
 
     if (!isValidAmount(entry.tax)) {
       errors.push('Tax must be a non-negative amount with up to two decimals')
     }
 
-    if (!isValidAmount(entry.grandTotal)) {
-      errors.push('Grand total must be a non-negative amount with up to two decimals')
+    const quantity = String(fieldValue(entry, 'quantity') ?? '').trim()
+    if (quantity && (!QUANTITY_PATTERN.test(quantity) || Number(quantity) < 1)) {
+      errors.push('Quantity must be a whole number of 1 or more')
     }
 
-    if (entry.trackingNumber && !TRACKING_PATTERN.test(entry.trackingNumber)) {
-      errors.push('Tracking number may only contain letters and digits')
+    if (entry.trackingId && !TRACKING_PATTERN.test(entry.trackingId)) {
+      errors.push('Tracking ID may only contain letters and digits')
     }
 
-    if (!DATE_PATTERN.test(entry.orderDate)) {
-      errors.push('Order date must be written as yyyy-mm-dd')
+    if (entry.trackingId && entry.trackingId.length > TRACKING_MAX_LENGTH) {
+      errors.push(`Tracking ID must be ${TRACKING_MAX_LENGTH} characters or fewer`)
+    }
+
+    if (!DATE_PATTERN.test(entry.purchaseDate)) {
+      errors.push('Purchase date must be written as yyyy-mm-dd')
+    }
+
+    ;['shippingDate', 'expectedDelivery'].forEach((field) => {
+      if (entry[field] && !DATE_PATTERN.test(entry[field])) {
+        errors.push(`${field} must be written as yyyy-mm-dd`)
+      }
+    })
+
+    if (entry.destState && !US_STATE_OPTIONS.some((o) => o.value === String(entry.destState).toUpperCase())) {
+      errors.push('Dest state must be a two-letter US state code')
     }
 
     return {

@@ -1,0 +1,34 @@
+/* Package 1 block: the package toolbar, the shipping details and the package
+ * items table. Built from the captured Seller Central markup
+ * (code/complete.html).
+ */
+
+/* AUI's table rules live in a stylesheet that was not captured, so the browser
+ * defaults leak through: headers come out centred and the cells baseline
+ * aligned. The captured page keeps the headers over their column and every
+ * cell top aligned. */
+.order-preview .package-info .a-keyvalue th {
+  text-align: left;
+  vertical-align: top;
+}
+
+.order-preview .package-info .a-keyvalue td {
+  vertical-align: top;
+}
+
+/* The captured page shows a 110px product thumbnail in this table. */
+.order-preview .package-info .preview-image {
+  width: 110px;
+  height: 110px;
+}
+
+/* The captured page shows white pills with a #888c8c border and dark labels;
+ * the shared stylesheet paints every .a-button-inner teal, so restore the
+ * captured colours here. */
+.order-preview .package-info .a-button-inner {
+  background: transparent !important;
+}
+
+.order-preview .package-info .a-button-text {
+  color: #0f1111 !important;
+}
