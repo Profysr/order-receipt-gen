@@ -412,7 +412,9 @@ export default function OrderForm({
                   <Group>
                     <Checkbox
                       key={form.key("items.0.transparency")}
-                      {...form.getInputProps("items.0.transparency")}
+                      {...form.getInputProps("items.0.transparency", {
+                        type: "checkbox",
+                      })}
                     />
                     <Text size="sm" c="dimmed">
                       Transparency badge
