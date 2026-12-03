@@ -64,8 +64,9 @@ function caretAfterChars(text, count) {
 function formatInput(form, path, format) {
   return (event) => {
     const input = event.currentTarget;
-    const typed = input.value.slice(0, input.selectionStart).replace(/[^A-Za-z0-9]/g, "")
-      .length;
+    const typed = input.value
+      .slice(0, input.selectionStart)
+      .replace(/[^A-Za-z0-9]/g, "").length;
     const next = format(input.value);
     form.setFieldValue(path, next);
     // The regrouping moves the caret, so put it back on the same character.
@@ -85,8 +86,8 @@ export default function OrderForm({
   showHeader = true,
   preview = null,
 }) {
-  const [imagePreview, setImagePreview] = useState(
-    () => imageUrl(form.values.items?.[0]?.productImage || ""),
+  const [imagePreview, setImagePreview] = useState(() =>
+    imageUrl(form.values.items?.[0]?.productImage || ""),
   );
 
   const handleImageChange = async (event) => {
@@ -96,7 +97,11 @@ export default function OrderForm({
 
     const problem = checkImageFile(file);
     if (problem) {
-      notifications.show({ color: "red", title: "Image not added", message: problem });
+      notifications.show({
+        color: "red",
+        title: "Image not added",
+        message: problem,
+      });
       input.value = "";
       return;
     }
@@ -173,7 +178,7 @@ export default function OrderForm({
             <Grid gutter="xs" mt={6} align="flex-end">
               <Grid.Col span={{ base: 12, sm: 8 }}>
                 <TextInput
-                  label="Sender name"
+                  label="Company Name"
                   placeholder="EPIC TRADINGS LLC"
                   required
                   key={form.key("senderName")}
@@ -182,7 +187,7 @@ export default function OrderForm({
               </Grid.Col>
               <Grid.Col span={{ base: 12, sm: 4 }}>
                 <TextInput
-                  label="Sender zip code"
+                  label="Company Zip Code"
                   placeholder="30253-5029"
                   required
                   key={form.key("senderZip")}
@@ -280,7 +285,7 @@ export default function OrderForm({
               </Grid.Col>
               <Grid.Col span={{ base: 6, sm: 3 }}>
                 <TextInput
-                  label="Dest zip"
+                  label="Zip Code"
                   placeholder="99148-9625"
                   required
                   key={form.key("destZip")}
