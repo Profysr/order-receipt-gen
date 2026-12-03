@@ -97,8 +97,8 @@ export default function OrderForm({
           justify="space-between"
           align="flex-start"
           gap="sm"
-          mb="sm"
           wrap="nowrap"
+          className="order-form-header"
         >
           <div>
             <Title order={3}>New order</Title>

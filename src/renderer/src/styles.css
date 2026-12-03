@@ -100,13 +100,20 @@ body {
   margin: 24px;
 }
 
-/* White card the form sits on. */
+/* White card the form sits on. It is the scroll container, so the form
+   scrolls inside the card instead of the whole workspace. The top padding
+   belongs to the sticky header, otherwise content slides through the gap
+   above the pinned bar. */
 .app-content-panel {
   margin: 24px;
-  padding: 24px;
+  padding: 0 24px 24px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
   border: 1px solid var(--app-border);
   border-radius: 6px;
   background: var(--app-surface);
+  /* Pinned header bar must match the card background. */
+  --form-header-bg: var(--app-surface);
 }
 
 /* Sidebar navigation */
@@ -143,6 +150,24 @@ body {
 /* ---- Order form sections ----
    One container per section: hairline border, warm fill, accent rule on the
    heading. The inputs stay flat inside it. */
+
+/* Sticky form header: the tabs and the primary action stay visible while the
+   form scrolls. The padding replaces the header margin, so the pinned bar has
+   room above and below it. */
+.order-form-header {
+  position: sticky;
+  top: var(--form-header-top, 0);
+  z-index: 2;
+  padding-block: 16px 12px;
+  background: var(--form-header-bg, var(--mantine-color-body));
+  box-shadow: 0 1px 0 var(--app-border);
+}
+
+/* In the bulk edit modal the modal title bar is sticky too, so the form
+   header has to pin below it (Mantine modal header min-height: 60px). */
+.bulk-edit-form {
+  --form-header-top: 60px;
+}
 .mantine-InputWrapper-label {
   font-size: 12px;
   font-weight: 500;
