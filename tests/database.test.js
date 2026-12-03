@@ -98,6 +98,22 @@ test('orders round-trip through list', () => {
   })
 })
 
+test('stores the transparency choice of every item', () => {
+  withStore((db) => {
+    const saved = db.saveOrder(
+      { orderId: 'ORD-0001' },
+      [
+        { productName: 'Mouse', transparency: false },
+        { productName: 'Keyboard', transparency: true }
+      ]
+    )
+
+    const order = db.getOrder(saved.id)
+    assert.equal(order.items[0].transparency, 0)
+    assert.equal(order.items[1].transparency, 1)
+  })
+})
+
 test('list filters by order, tracking or customer and paginates', () => {
   withStore((db) => {
     db.saveOrder(

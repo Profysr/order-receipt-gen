@@ -10,7 +10,11 @@ import {
   formatMoney,
   formatDate,
   formatOrderId,
+  formatOrderIdInput,
+  formatSku,
+  formatSkuInput,
   isValidOrderId,
+  isValidSku,
   createEmptyItem
 } from '../src/shared/order.js'
 
@@ -71,6 +75,77 @@ test('isValidOrderId rejects pure-digit input that is not 16 digits', () => {
   assert.equal(isValidOrderId('12312345123456789'), false)
   assert.equal(isValidOrderId(''), false)
   assert.equal(isValidOrderId(null), false)
+})
+
+test('formatOrderIdInput groups the typed digits as 3-5-8 while typing', () => {
+  assert.equal(formatOrderIdInput('1'), '1')
+  assert.equal(formatOrderIdInput('1234'), '123-4')
+  assert.equal(formatOrderIdInput('12345678'), '123-45678')
+  assert.equal(formatOrderIdInput('12312345'), '123-12345')
+  assert.equal(formatOrderIdInput('1231234512345678'), '123-12345-12345678')
+  // Plain digits stop at 16; a longer Amazon ID keeps its own grouping.
+  assert.equal(formatOrderIdInput('12312345123456789'), '123-12345-12345678')
+  assert.equal(formatOrderIdInput('111-5182195-7461851'), '111-5182195-7461851')
+})
+
+test('formatSku groups a SKU as 2-4-4 in the preview', () => {
+  assert.equal(formatSku('VYNQQG83TI'), 'VY-NQQG-83TI')
+  assert.equal(formatSku('VY-NQQG-83TI'), 'VY-NQQG-83TI')
+  assert.equal(formatSku('ABC'), 'ABC')
+  assert.equal(formatSku(''), '')
+})
+
+test('formatSkuInput groups the SKU as it is typed', () => {
+  assert.equal(formatSkuInput('V'), 'V')
+  assert.equal(formatSkuInput('VY'), 'VY-')
+  assert.equal(formatSkuInput('VYN'), 'VY-N')
+  assert.equal(formatSkuInput('VYNQQG'), 'VY-NQQG-')
+  assert.equal(formatSkuInput('VYNQQG83TI'), 'VY-NQQG-83TI')
+  // More than 10 characters is not ours to keep.
+  assert.equal(formatSkuInput('VYNQQG83TIX'), 'VY-NQQG-83TI')
+})
+
+test('isValidSku accepts 10 characters with or without dashes', () => {
+  assert.equal(isValidSku('VYNQQG83TI'), true)
+  assert.equal(isValidSku('VY-NQQG-83TI'), true)
+  assert.equal(isValidSku('VY-NQQG83TI'), true)
+})
+
+test('isValidSku rejects a SKU that is not 10 characters', () => {
+  assert.equal(isValidSku('VYNQQG83T'), false)
+  assert.equal(isValidSku('VYNQQG83TIX'), false)
+  assert.equal(isValidSku('VY NQQG 83TI'), false)
+  assert.equal(isValidSku(''), false)
+  assert.equal(isValidSku(null), false)
+})
+
+test('formatOrderIdInput leaves Amazon-style values as typed', () => {
+  assert.equal(formatOrderIdInput('VY-NQQG-83TI'), 'VY-NQQG-83TI')
+  assert.equal(formatOrderIdInput('111-5182195-7461851'), '111-5182195-7461851')
+  assert.equal(formatOrderIdInput('123-12345-12345678'), '123-12345-12345678')
+})
+
+test('isValidOrderId accepts an order ID the user already grouped', () => {
+  assert.equal(isValidOrderId('123-12345-12345678'), true)
+  assert.equal(isValidOrderId('123-12345-1234567'), true)
+})
+
+test('isValidOrderId rejects values that are neither digits nor an Amazon ID', () => {
+  assert.equal(isValidOrderId('abc!'), false)
+  assert.equal(isValidOrderId('12 34'), false)
+  assert.equal(isValidOrderId('-'), false)
+})
+
+test('the transparency choice is read back from the stored item', () => {
+  const row = {
+    id: 'order-1',
+    order_id: '1231234512345678',
+    items: [{ id: 'item-1', transparency: 0 }]
+  }
+  assert.equal(orderToDraft(row).items[0].transparency, false)
+  assert.equal(orderToDraft({ items: [{ id: 'item-1', transparency: 1 }] }).items[0].transparency, true)
+  // An item stored before the column existed keeps the badge.
+  assert.equal(orderToDraft({ items: [{ id: 'item-1' }] }).items[0].transparency, true)
 })
 
 test('subtotal is quantity × unit price and refund is subtotal + tax', () => {

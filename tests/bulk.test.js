@@ -92,3 +92,27 @@ test('a tracking ID of 32 characters is accepted and a longer one is not', () =>
   assert.equal(tooLong.rows[0].isValid, false)
   assert.ok(tooLong.rows[0].errors.some((error) => error.includes('32 characters or fewer')))
 })
+
+test('the order ID and the SKU are reported one by one', () => {
+  const result = validateOrderImport({
+    headers: BULK_TEMPLATE_HEADERS,
+    rows: [sampleRow({ orderId: '12345', sku: '12' })]
+  })
+  assert.equal(result.rows[0].isValid, false)
+  assert.ok(result.rows[0].errors.some((error) => error.startsWith('Order ID')))
+  assert.ok(result.rows[0].errors.some((error) => error.startsWith('SKU')))
+})
+
+test('a row with 16 digits or an Amazon ID is accepted', () => {
+  const digits = validateOrderImport({
+    headers: BULK_TEMPLATE_HEADERS,
+    rows: [sampleRow({ orderId: '1231234512345678', sku: 'VYNQQG83TI' })]
+  })
+  assert.equal(digits.rows[0].isValid, true)
+
+  const amazon = validateOrderImport({
+    headers: BULK_TEMPLATE_HEADERS,
+    rows: [sampleRow({ orderId: '123-12345-12345678', sku: 'VY-NQQG-83TI' })]
+  })
+  assert.equal(amazon.rows[0].isValid, true)
+})
