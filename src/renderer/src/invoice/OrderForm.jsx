@@ -259,7 +259,7 @@ export default function OrderForm({
               </Grid.Col>
               <Grid.Col span={{ base: 12, sm: 6 }}>
                 <TextInput
-                  label="Dest street"
+                  label="Street Address"
                   placeholder="Loon Lake"
                   required
                   key={form.key("destStreet")}
@@ -268,7 +268,7 @@ export default function OrderForm({
               </Grid.Col>
               <Grid.Col span={{ base: 6, sm: 3 }}>
                 <Select
-                  label="Dest state"
+                  label="State"
                   placeholder="WA"
                   data={US_STATE_OPTIONS}
                   allowDeselect={false}
