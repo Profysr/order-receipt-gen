@@ -37,6 +37,10 @@ contextBridge.exposeInMainWorld('orderApi', {
   checkForUpdates: () => ipcRenderer.invoke('updates:check'),
   downloadAndInstall: () => ipcRenderer.invoke('updates:download-and-install'),
   installNow: () => ipcRenderer.invoke('updates:install-now'),
+  // Data folder location: the user can pick where orders and images are stored.
+  dataInfo: () => ipcRenderer.invoke('data:info'),
+  dataChooseFolder: () => ipcRenderer.invoke('data:choose-folder'),
+
   // Returns an unsubscribe function, matching the other listener-style APIs.
   onUpdateStatus: (callback) => {
     const handler = (_event, payload) => callback(payload)

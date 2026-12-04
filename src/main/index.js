@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, protocol, Tray, Menu, nativeImage } from 'electron'
 import { join } from 'node:path'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
+import { resolveDataRoot, writeConfiguredRoot } from './data-location.js'
 // electron-updater is CommonJS: the named `autoUpdater` export is not visible
 // to ESM named imports, so it has to come off the default.
 import updater from 'electron-updater'
@@ -17,6 +18,8 @@ const { autoUpdater } = updater
 
 let database
 let images
+let dataRoot
+let defaultUserData
 let mainWindow
 let tray
 // Set when the app is genuinely exiting (tray → Quit, smoke test), so the close handler keeps hiding the window instead of allowing the quit.
@@ -365,6 +368,23 @@ function registerUpdateHandlers(win) {
   })
 }
 
+// True when the current data folder already holds orders or images, so
+// switching folders would leave that data behind in the current folder.
+function hasData() {
+  try {
+    if (database && database.listOrders({ page: 1, pageSize: 1 }).total > 0) return true
+  } catch {
+    // database not ready yet
+  }
+  try {
+    const imagesDir = join(dataRoot, 'images')
+    if (dataRoot && existsSync(imagesDir) && readdirSync(imagesDir).length > 0) return true
+  } catch {
+    // images folder missing or unreadable — no image data
+  }
+  return false
+}
+
 function registerIpcHandlers() {
   ipcMain.handle('order:bootstrap', async () => ({ orderNumber: database.nextOrderNumber() }))
 
@@ -456,6 +476,45 @@ function registerIpcHandlers() {
   )
 
   ipcMain.handle('batch:delete', (_event, batchId) => database.deleteBatch(batchId))
+
+  // Reports where data lives and whether the current folder already holds data.
+  ipcMain.handle('data:info', () => ({
+    currentRoot: dataRoot,
+    defaultRoot: defaultUserData,
+    hasData: hasData()
+  }))
+
+  // Lets the user pick a new data folder. When the app already holds orders
+  // or images, switching folders leaves that data behind, so the user is
+  // warned and must confirm before the app restarts with the new path.
+  ipcMain.handle('data:choose-folder', async () => {
+    const picked = await dialog.showOpenDialog({
+      properties: ['openDirectory', 'createDirectory'],
+      title: 'Choose the folder where order data and images are stored'
+    })
+    if (picked.canceled || !picked.filePaths[0]) return { canceled: true }
+    const chosen = picked.filePaths[0]
+    // Staying put: nothing to migrate and no restart needed.
+    if (chosen === dataRoot) return { canceled: false }
+    // Warn when the app already holds data: the existing orders and images
+    // stay in the current folder and are not moved automatically.
+    if (hasData()) {
+      const { response } = await dialog.showMessageBox({
+        type: 'warning',
+        title: 'Changing the data folder',
+        message: 'Your orders and images are stored in the current folder.',
+        detail: `Switching to "${chosen}" starts the app with an empty database and image folder. Your existing data stays in "${dataRoot}" and is not moved automatically.`,
+        buttons: ['Cancel', 'Continue and restart'],
+        defaultId: 0,
+        cancelId: 0
+      })
+      if (response !== 1) return { canceled: true }
+    }
+    writeConfiguredRoot(defaultUserData, chosen)
+    app.relaunch()
+    app.exit(0)
+    return { restarting: true }
+  })
 }
 
 // One instance at a time. A second instance would run the orphan sweep against the same database and delete images the first one is still using.
@@ -475,7 +534,9 @@ if (!gotTheLock) {
     .whenReady()
     .then(() => {
       app.setAppUserModelId('com.amazonpreview.desktop')
-      const paths = initializeUserData(app.getPath('userData'))
+      defaultUserData = app.getPath('userData')
+      dataRoot = resolveDataRoot(defaultUserData)
+      const paths = initializeUserData(dataRoot)
       database = createDatabaseStore(paths.database)
       images = createImageStore(paths.root)
       registerIpcHandlers()
