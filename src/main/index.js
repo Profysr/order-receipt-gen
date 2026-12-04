@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol, Tray, Menu, nativeImage } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join } from 'node:path'
 import { existsSync, readdirSync } from 'node:fs'
 import { resolveDataRoot, writeConfiguredRoot } from './data-location.js'
@@ -21,9 +21,6 @@ let images
 let dataRoot
 let defaultUserData
 let mainWindow
-let tray
-// Set when the app is genuinely exiting (tray → Quit, smoke test), so the close handler keeps hiding the window instead of allowing the quit.
-let isQuitting = false
 
 // Renders the order previews in a hidden window and photographs them.
 const previewCapture = createPreviewCapture({
@@ -65,13 +62,6 @@ function createWindow() {
   mainWindow.webContents.on('did-finish-load', () =>
     mainWindow.webContents.setZoomFactor(1)
   )
-  // Minimize behaves normally (window stays in the taskbar). Closing the
-  // window hides it to the tray instead of quitting (exit from the tray menu).
-  mainWindow.on('close', (event) => {
-    if (isQuitting) return
-    event.preventDefault()
-    mainWindow.hide()
-  })
   // The hidden preview window would keep the app alive after this one is closed, so it goes with it.
   mainWindow.on('closed', () => previewCapture.close())
 
@@ -263,40 +253,9 @@ function createWindow() {
           console.log(ok ? 'SMOKE_TEST_OK' : 'SMOKE_TEST_FAIL', JSON.stringify(result))
         })
         .catch((error) => console.log('SMOKE_TEST_FAIL', error.message))
-        .finally(() => {
-          isQuitting = true
-          app.quit()
-        })
+        .finally(() => app.quit())
     })
   }
-}
-
-function showMainWindow() {
-  if (!mainWindow || mainWindow.isDestroyed()) {
-    createWindow()
-    return
-  }
-  if (mainWindow.isMinimized()) mainWindow.restore()
-  mainWindow.show()
-  mainWindow.focus()
-}
-
-// Tray icon so the app keeps running in the background after the window is minimized or closed. Tray → Quit is the only way to exit for good.
-function createTray() {
-  // icon.ico lives next to the app source in dev, and at the resources root once packaged by electron-builder.
-  const iconPath =
-    existsSync(join(__dirname, '../../resources/icon.ico'))
-      ? join(__dirname, '../../resources/icon.ico')
-      : join(__dirname, '../../../icon.ico')
-  const icon = nativeImage.createFromPath(iconPath)
-  tray = new Tray(icon)
-  tray.setToolTip('Amz Order Preview')
-  const contextMenu = Menu.buildFromTemplate([
-    { label: 'Show Amz Order Preview', click: showMainWindow },
-    { label: 'Quit', click: () => { isQuitting = true; app.quit() } }
-  ])
-  tray.setContextMenu(contextMenu)
-  tray.on('double-click', showMainWindow)
 }
 
 function registerImageProtocol() {
@@ -368,21 +327,27 @@ function registerUpdateHandlers(win) {
   })
 }
 
-// True when the current data folder already holds orders or images, so
-// switching folders would leave that data behind in the current folder.
-function hasData() {
+// What the current data folder holds: the order rows and the image files, so
+// the switch warning and the settings page can tell the user exactly what
+// would be left behind. Counts image files only (like images.sweep), so a
+// stray subfolder does not count as data.
+function dataStats() {
+  let orderCount = 0
   try {
-    if (database && database.listOrders({ page: 1, pageSize: 1 }).total > 0) return true
+    if (database) orderCount = database.listOrders({ page: 1, pageSize: 1 }).total
   } catch {
     // database not ready yet
   }
+  let imageCount = 0
   try {
     const imagesDir = join(dataRoot, 'images')
-    if (dataRoot && existsSync(imagesDir) && readdirSync(imagesDir).length > 0) return true
+    if (dataRoot && existsSync(imagesDir)) {
+      imageCount = readdirSync(imagesDir, { withFileTypes: true }).filter((entry) => entry.isFile()).length
+    }
   } catch {
     // images folder missing or unreadable — no image data
   }
-  return false
+  return { orderCount, imageCount, hasData: orderCount > 0 || imageCount > 0 }
 }
 
 function registerIpcHandlers() {
@@ -477,11 +442,11 @@ function registerIpcHandlers() {
 
   ipcMain.handle('batch:delete', (_event, batchId) => database.deleteBatch(batchId))
 
-  // Reports where data lives and whether the current folder already holds data.
+  // Reports where data lives and how much of it the current folder holds.
   ipcMain.handle('data:info', () => ({
     currentRoot: dataRoot,
     defaultRoot: defaultUserData,
-    hasData: hasData()
+    ...dataStats()
   }))
 
   // Lets the user pick a new data folder. When the app already holds orders
@@ -498,7 +463,7 @@ function registerIpcHandlers() {
     if (chosen === dataRoot) return { canceled: false }
     // Warn when the app already holds data: the existing orders and images
     // stay in the current folder and are not moved automatically.
-    if (hasData()) {
+    if (dataStats().hasData) {
       const { response } = await dialog.showMessageBox({
         type: 'warning',
         title: 'Changing the data folder',
@@ -527,7 +492,8 @@ if (!gotTheLock) {
   // The app is already running: show its window instead of starting a second copy of everything.
   app.on('second-instance', () => {
     if (!mainWindow || mainWindow.isDestroyed()) return
-    showMainWindow()
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.focus()
   })
 
   app
@@ -544,7 +510,6 @@ if (!gotTheLock) {
       // Delete files no order refers to any more (failed saves, replaced images).
       images.sweep(database.listImagePaths())
       createWindow()
-      createTray()
       registerUpdateHandlers(mainWindow)
 
       app.on('activate', () => {
@@ -557,8 +522,10 @@ if (!gotTheLock) {
     })
 }
 
-// Keep running in the background (tray) when the last window is closed.Exit from the tray menu → Quit instead.
-app.on('window-all-closed', () => {})
+// Close quits on Windows/Linux; macOS keeps the app alive until Cmd+Q.
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})
 
 app.on('will-quit', () => {
   previewCapture.close()
