@@ -1,5 +1,5 @@
 import { Burger, NavLink, ScrollArea, Stack } from "@mantine/core";
-import { IconCloudUpload, IconHistory, IconPlus } from "@tabler/icons-react";
+import { IconCloudUpload, IconHistory, IconPlus, IconSettings } from "@tabler/icons-react";
 import UpdatesControl from "./UpdatesControl";
 import ExportStatusControl from "./ExportStatusControl";
 
@@ -13,6 +13,7 @@ export default function AppSidebar({
     { id: "new-order", label: "New order", icon: IconPlus },
     { id: "bulk-orders", label: "Bulk orders", icon: IconCloudUpload },
     { id: "history", label: "History", icon: IconHistory },
+    { id: "settings", label: "Settings", icon: IconSettings },
   ];
 
   return (

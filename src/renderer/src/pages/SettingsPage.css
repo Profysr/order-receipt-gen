@@ -1,0 +1,65 @@
+.settings-panel {
+  background: var(--app-surface);
+}
+
+/* Same container as the order-form sections: hairline border, warm fill. */
+.settings-section {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-section);
+}
+
+/* Accent rule on the heading, matching .order-section-title. */
+.settings-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--app-text);
+  margin-bottom: 8px;
+}
+
+.settings-section-title::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--app-accent);
+}
+
+/* Absolute folder paths are long: keep them on one monospace, wrapping block. */
+.settings-path {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  padding: 7px 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 4px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  word-break: break-all;
+}
+
+.settings-path-muted {
+  color: var(--app-text-muted);
+  background: transparent;
+  border-style: dashed;
+}
+
+/* What the current folder holds: order and image counts. */
+.settings-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.settings-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--app-text-muted);
+}

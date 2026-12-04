@@ -3,6 +3,7 @@ import AppSidebar from "./layout/AppSidebar";
 import NewOrderPage from "./pages/NewOrderPage";
 import HistoryPage from "./pages/HistoryPage";
 import BulkOrdersPage from "./pages/BulkOrdersPage";
+import SettingsPage from "./pages/SettingsPage";
 
 function App() {
   const [activeView, setActiveView] = useState("new-order");
@@ -39,6 +40,7 @@ function App() {
           )}
           {activeView === "history" && <HistoryPage onEdit={handleEditOrder} />}
           {activeView === "bulk-orders" && <BulkOrdersPage />}
+          {activeView === "settings" && <SettingsPage />}
         </main>
       </div>
     </div>

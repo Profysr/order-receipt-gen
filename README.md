@@ -94,6 +94,16 @@ Images are **files**, not database blobs:
 - Files are deleted when the order is deleted or the image is replaced or removed; a sweep at startup deletes files no order refers to any more.
 - Back up the whole userData folder — copying `orders.sqlite` alone loses the images.
 
+## Data location
+
+Orders, the SQLite database and product images live in the app's data folder. By default that is Electron's `userData` folder (`%APPDATA%\arp` in dev, from the `name` field in `package.json`).
+
+Open **Settings** in the sidebar and choose **Choose another folder…** to store data elsewhere (another drive, a synced folder, …). The choice is remembered across restarts; leave it unset and the app keeps using the default location.
+
+**Switching folders on a running app that holds orders or images shows a warning first:** the app restarts with an empty database and image folder in the new location, and the existing data stays where it is — it is not moved automatically. Back up the folder before switching if you want to keep the old data.
+
+> **Warning — the data folder name is an accident of `package.json`.** The default location is `%APPDATA%\<app name>` from the `name` field (`arp` in dev). Renaming the app makes it start with an empty database while the old data stays behind. Pin it with `app.setPath('userData', join(app.getPath('appData'), 'amazon-order-preview'))` before shipping (move the existing folder across first, or the saved orders and images stay behind).
+
 ## Workflows
 
 ### 1. New order → save → download preview
