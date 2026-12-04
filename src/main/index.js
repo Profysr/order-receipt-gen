@@ -1,5 +1,6 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, protocol, Tray, Menu, nativeImage } from 'electron'
 import { join } from 'node:path'
+import { existsSync } from 'node:fs'
 // electron-updater is CommonJS: the named `autoUpdater` export is not visible
 // to ESM named imports, so it has to come off the default.
 import updater from 'electron-updater'
@@ -17,6 +18,9 @@ const { autoUpdater } = updater
 let database
 let images
 let mainWindow
+let tray
+// Set when the app is genuinely exiting (tray → Quit, smoke test), so the close handler keeps hiding the window instead of allowing the quit.
+let isQuitting = false
 
 // Renders the order previews in a hidden window and photographs them.
 const previewCapture = createPreviewCapture({
@@ -58,8 +62,14 @@ function createWindow() {
   mainWindow.webContents.on('did-finish-load', () =>
     mainWindow.webContents.setZoomFactor(1)
   )
-  // The hidden preview window would keep the app alive after this one is
-  // closed, so it goes with it.
+  // Minimize behaves normally (window stays in the taskbar). Closing the
+  // window hides it to the tray instead of quitting (exit from the tray menu).
+  mainWindow.on('close', (event) => {
+    if (isQuitting) return
+    event.preventDefault()
+    mainWindow.hide()
+  })
+  // The hidden preview window would keep the app alive after this one is closed, so it goes with it.
   mainWindow.on('closed', () => previewCapture.close())
 
   if (process.env.ELECTRON_RENDERER_URL) {
@@ -250,9 +260,40 @@ function createWindow() {
           console.log(ok ? 'SMOKE_TEST_OK' : 'SMOKE_TEST_FAIL', JSON.stringify(result))
         })
         .catch((error) => console.log('SMOKE_TEST_FAIL', error.message))
-        .finally(() => app.quit())
+        .finally(() => {
+          isQuitting = true
+          app.quit()
+        })
     })
   }
+}
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow()
+    return
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+// Tray icon so the app keeps running in the background after the window is minimized or closed. Tray → Quit is the only way to exit for good.
+function createTray() {
+  // icon.ico lives next to the app source in dev, and at the resources root once packaged by electron-builder.
+  const iconPath =
+    existsSync(join(__dirname, '../../resources/icon.ico'))
+      ? join(__dirname, '../../resources/icon.ico')
+      : join(__dirname, '../../../icon.ico')
+  const icon = nativeImage.createFromPath(iconPath)
+  tray = new Tray(icon)
+  tray.setToolTip('Amz Order Preview')
+  const contextMenu = Menu.buildFromTemplate([
+    { label: 'Show Amz Order Preview', click: showMainWindow },
+    { label: 'Quit', click: () => { isQuitting = true; app.quit() } }
+  ])
+  tray.setContextMenu(contextMenu)
+  tray.on('double-click', showMainWindow)
 }
 
 function registerImageProtocol() {
@@ -269,8 +310,7 @@ function registerImageProtocol() {
   })
 }
 
-// The folder the exported previews are written to. Picked once for a batch;
-// the renderer passes the directory back for the remaining files.
+// The folder the exported previews are written to. Picked once for a batch; the renderer passes the directory back for the remaining files.
 async function pickExportFolder() {
   const picked = await dialog.showOpenDialog({
     properties: ['openDirectory', 'createDirectory'],
@@ -280,9 +320,7 @@ async function pickExportFolder() {
   return picked.filePaths[0]
 }
 
-// electron-updater lives entirely in main: the renderer only invokes actions
-// and listens for status pushes. autoDownload is off so the user decides when
-// a build is pulled, never the app on its own.
+// electron-updater lives entirely in main: the renderer only invokes actions and listens for status pushes. autoDownload is off so the user decides when a build is pulled, never the app on its own.
 function registerUpdateHandlers(win) {
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
@@ -304,8 +342,7 @@ function registerUpdateHandlers(win) {
   autoUpdater.on('update-downloaded', (info) =>
     send({ status: 'downloaded', version: info.version })
   )
-  // Failures are emitted before the invoke promise rejects, so the UI hears
-  // about them either way — including an install that fails after quit.
+  // Failures are emitted before the invoke promise rejects, so the UI hears about them either way — including an install that fails after quit.
   autoUpdater.on('error', (error) => send({ status: 'error', error: error.message }))
 
   ipcMain.handle('updates:check', async () => {
@@ -359,15 +396,13 @@ function registerIpcHandlers() {
   // disk itself, so the main process hands over the bytes.
   ipcMain.handle('image:read-local', (_event, path) => readLocalImage(path))
 
-  // The folder for a batch of exported previews. It is picked before the
-  // export starts, so the progress can begin right after the user chose it.
+  // The folder for a batch of exported previews. It is picked before the export starts, so the progress can begin right after the user chose it.
   ipcMain.handle('image:pick-folder', async () => {
     const directory = await pickExportFolder()
     return directory ? { canceled: false, directory } : { canceled: true }
   })
 
-  // Exported preview image: the folder is picked on the first file and the
-  // renderer passes it back, so a batch shows the dialog only once.
+  // Exported preview image: the folder is picked on the first file and the renderer passes it back, so a batch shows the dialog only once.
   ipcMain.handle('image:export', async (_event, payload) => {
     const bytes = payload?.bytes
     if (!bytes?.length) throw new Error('Nothing to export.')
@@ -398,8 +433,7 @@ function registerIpcHandlers() {
     return { order: database.getOrder(saved.id) }
   })
 
-  // Export batches: one per download run of the bulk screen. The batch links
-  // the orders it wrote, so the previews can be written again from history.
+  // Export batches: one per download run of the bulk screen. The batch links the orders it wrote, so the previews can be written again from history.
   ipcMain.handle('batch:create', (_event, payload) =>
     database.createBatch(payload?.batchNumber, payload?.orderIds)
   )
@@ -434,8 +468,7 @@ if (!gotTheLock) {
   // The app is already running: show its window instead of starting a second copy of everything.
   app.on('second-instance', () => {
     if (!mainWindow || mainWindow.isDestroyed()) return
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
+    showMainWindow()
   })
 
   app
@@ -450,6 +483,7 @@ if (!gotTheLock) {
       // Delete files no order refers to any more (failed saves, replaced images).
       images.sweep(database.listImagePaths())
       createWindow()
+      createTray()
       registerUpdateHandlers(mainWindow)
 
       app.on('activate', () => {
@@ -462,9 +496,8 @@ if (!gotTheLock) {
     })
 }
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+// Keep running in the background (tray) when the last window is closed.Exit from the tray menu → Quit instead.
+app.on('window-all-closed', () => {})
 
 app.on('will-quit', () => {
   previewCapture.close()
