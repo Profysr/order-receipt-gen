@@ -11,7 +11,7 @@ import { TRACKING_MAX_LENGTH } from './order.js'
 
 // How many rows one import keeps. The template only guards this many rows
 // with Excel's own validation, so the sheet and the importer agree.
-export const MAX_ROWS_PER_BATCH = 100
+export const MAX_ROWS_PER_BATCH = 500
 
 export const BULK_TEMPLATE_COLUMNS = [
   {

@@ -68,8 +68,9 @@ export default function SettingsPage() {
         <div className="settings-section">
           <div className="settings-section-title">Data location</div>
           <Text size="sm" c="dimmed" mb="sm">
-            Orders, the SQLite database and product images are stored in the data folder below.
-            Pick another folder to move the app to a different drive or location.
+            Orders, the SQLite database and product images are stored in the
+            data folder below. Pick another folder to move the app to a
+            different drive or location.
           </Text>
 
           {info && (
@@ -84,7 +85,9 @@ export default function SettingsPage() {
                 <Text size="xs" c="dimmed" mb={4}>
                   Default folder (used when none is chosen)
                 </Text>
-                <div className="settings-path settings-path-muted">{info.defaultRoot}</div>
+                <div className="settings-path settings-path-muted">
+                  {info.defaultRoot}
+                </div>
               </div>
 
               <div className="settings-stats">
@@ -105,14 +108,15 @@ export default function SettingsPage() {
             loading={choosing}
             disabled={choosing}
             onClick={handleChooseFolder}
+            variant="default"
           >
             Choose another folder…
           </Button>
 
           <Text size="xs" c="dimmed" mt="sm">
-            Changing the folder while the app holds orders or images restarts the app and starts
-            with an empty database in the new folder. Your existing data stays where it is and is
-            not moved automatically.
+            Changing the folder while the app holds orders or images restarts
+            the app and starts with an empty database in the new folder. Your
+            existing data stays where it is and is not moved automatically.
           </Text>
         </div>
       </Paper>
