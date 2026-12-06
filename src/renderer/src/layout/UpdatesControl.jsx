@@ -91,10 +91,15 @@ export default function UpdatesControl({ collapsed = false }) {
       <Button
         fullWidth
         size="xs"
-        variant="light"
+        variant="filled"
+        color="#5f3dc4"
         px={collapsed ? 0 : undefined}
         leftSection={
-          status === "checking" ? <Loader size={14} /> : <IconRefresh size={14} />
+          status === "checking" ? (
+            <Loader size={14} color="#fff" />
+          ) : (
+            <IconRefresh size={14} />
+          )
         }
         disabled={busy || status === "inactive"}
         onClick={handleClick}
