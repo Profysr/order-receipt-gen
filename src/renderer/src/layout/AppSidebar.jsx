@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Burger, NavLink, ScrollArea, Stack } from "@mantine/core";
 import { IconCloudUpload, IconHistory, IconPlus, IconSettings } from "@tabler/icons-react";
 import UpdatesControl from "./UpdatesControl";
@@ -10,8 +9,6 @@ export default function AppSidebar({
   collapsed = true,
   onToggle = () => {},
 }) {
-  const [hovered, setHovered] = useState(null);
-
   const navItems = [
     { id: "new-order", label: "New order", icon: IconPlus },
     { id: "bulk-orders", label: "Bulk orders", icon: IconCloudUpload, color: "teal" },
@@ -33,14 +30,12 @@ export default function AppSidebar({
         />
       </div>
       <ScrollArea
-        style={{ flex: "1 1 auto", minHeight: 0 }}
+        style={{ flex: "1 1 auto", minHeight: 0, padding: 0 }}
         offsetScrollbars="y"
       >
         <Stack gap={4} p="sm">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = activeView === item.id;
-            const isHighlighted = hovered === item.id;
 
             return (
               <NavLink
@@ -51,32 +46,23 @@ export default function AppSidebar({
                   body: "app-nav-body",
                   section: "app-nav-section",
                 }}
-                active={isActive}
+                active={activeView === item.id}
                 onClick={() => onNavigate(item.id)}
-                onMouseEnter={() => setHovered(item.id)}
-                onMouseLeave={() => setHovered(null)}
                 leftSection={<Icon size={18} />}
                 label={item.label}
                 title={item.label}
                 aria-label={item.label}
                 style={(theme) => {
-                  // Items with their own color get a dark fill so they stand
-                  // apart; the rest keep the accent look from styles.css.
+                  // Colored items keep their dark fill in every state (idle,
+                  // hover, active) so they always stand apart from the menus
+                  // that follow the accent look in styles.css.
                   if (!item.color) return { textAlign: "left" };
                   const c = theme.colors[item.color];
                   return {
                     textAlign: "left",
-                    color: isActive
-                      ? theme.white
-                      : isHighlighted
-                        ? c[8]
-                        : undefined,
-                    background: isActive
-                      ? c[8]
-                      : isHighlighted
-                        ? c[0]
-                        : undefined,
-                    fontWeight: isActive ? 600 : 500,
+                    color: theme.white,
+                    background: c[8],
+                    fontWeight: 600,
                   };
                 }}
               />

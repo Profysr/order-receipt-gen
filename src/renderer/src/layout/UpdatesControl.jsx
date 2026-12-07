@@ -25,8 +25,7 @@ export default function UpdatesControl({ collapsed = false }) {
       if (payload.version) setVersion(payload.version);
       if (payload.status === "downloading") setProgress(payload.progress ?? 0);
 
-      // One toast per outcome, all from the event stream: the invoke promise
-      // rejects too, so notifying there as well would double up.
+      // One toast per outcome, all from the event stream: the invoke promise rejects too, so notifying there as well would double up.
       if (payload.status === "none") {
         notifications.show({
           title: "No updates available",

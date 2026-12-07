@@ -52,7 +52,7 @@ export function useBulkOrders(api) {
       new Blob([buffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       }),
-      'order-import-template.xlsx'
+      'amazon-template.xlsx'
     )
   }, [api, downloadBlob])
 
