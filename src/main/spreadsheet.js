@@ -2,7 +2,11 @@
 // .xlsx imports. Runs in the main process (ExcelJS is a Node library) and is
 // exposed to the renderer over IPC.
 import ExcelJS from 'exceljs'
-import { BULK_TEMPLATE_COLUMNS, MAX_ROWS_PER_BATCH } from '../shared/bulk-template.js'
+import {
+  BULK_TEMPLATE_COLUMNS,
+  MAX_ROWS_PER_BATCH,
+  columnKeyFor
+} from '../shared/bulk-template.js'
 
 // The importer keeps this many rows; the sheet guards exactly the same rows.
 const VALIDATION_ROWS = MAX_ROWS_PER_BATCH
@@ -160,6 +164,10 @@ function cellValue(cell) {
  * Read the first sheet of a workbook into { headers, rows }.
  * Values are strings; date cells are formatted as yyyy-mm-dd so they can be
  * validated and stored as-is.
+ *
+ * The sheet carries friendly labels ("Tracking ID"); the app works with its
+ * own field names ("trackingId"), so the headers are translated here and
+ * every row uses the internal names.
  */
 export async function parseSpreadsheet(buffer) {
   const workbook = new ExcelJS.Workbook()
@@ -168,17 +176,19 @@ export async function parseSpreadsheet(buffer) {
   if (!sheet) return { headers: [], rows: [] }
 
   const headerRow = sheet.getRow(1)
-  const headers = []
+  const labels = []
   headerRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-    headers[colNumber - 1] = String(cell.text ?? '').trim()
+    labels[colNumber - 1] = String(cell.text ?? '').trim()
   })
-  while (headers.length && !headers[headers.length - 1]) headers.pop()
-  if (!headers.length) return { headers: [], rows: [] }
+  while (labels.length && !labels[labels.length - 1]) labels.pop()
+  if (!labels.length) return { headers: [], rows: [] }
+
+  const headers = labels.map(columnKeyFor)
 
   const rows = []
   for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
     const row = sheet.getRow(rowNumber)
-    const values = headers.map((_header, index) => cellValue(row.getCell(index + 1)))
+    const values = labels.map((_label, index) => cellValue(row.getCell(index + 1)))
     if (values.every((value) => value === '')) continue
     const entry = {}
     headers.forEach((header, index) => {

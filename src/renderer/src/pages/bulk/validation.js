@@ -3,7 +3,12 @@
 // A row is normalized first (defaults, trimming, folding the item columns
 // into the single item of the order), then checked. Normalized rows use the
 // order form's field names, so they map 1:1 onto the database columns.
-import { ITEM_FIELDS, MAX_ROWS_PER_BATCH, REQUIRED_FIELDS } from '../../../../shared/bulk-template.js'
+import {
+  ITEM_FIELDS,
+  KEY_TO_HEADER,
+  MAX_ROWS_PER_BATCH,
+  REQUIRED_FIELDS
+} from '../../../../shared/bulk-template.js'
 import { TRACKING_MAX_LENGTH, isValidOrderId, isValidSku } from '../../../../shared/order.js'
 import { US_STATE_OPTIONS } from '../../../../shared/us-states.js'
 
@@ -57,9 +62,12 @@ export function normalizeEntry(raw) {
 export function validateOrderImport({ headers, rows, maxRows = MAX_ROWS_PER_BATCH }) {
   const missing = REQUIRED_FIELDS.filter((field) => !headers.includes(field))
   if (missing.length > 0) {
+    // The user reads the sheet, so the missing columns are named the way
+    // they are labelled there.
+    const labels = missing.map((field) => KEY_TO_HEADER.get(field) ?? field)
     return {
       valid: false,
-      errors: [`Missing required columns: ${missing.join(', ')}`],
+      errors: [`Missing required columns: ${labels.join(', ')}`],
       warnings: [],
       headers,
       rows: [],
@@ -81,7 +89,7 @@ export function validateOrderImport({ headers, rows, maxRows = MAX_ROWS_PER_BATC
 
     REQUIRED_FIELDS.forEach((field) => {
       if (!requiredValue(fieldValue(entry, field))) {
-        errors.push(`${field} is required`)
+        errors.push(`${KEY_TO_HEADER.get(field) ?? field} is required`)
       }
     })
 
@@ -124,12 +132,12 @@ export function validateOrderImport({ headers, rows, maxRows = MAX_ROWS_PER_BATC
 
     ;['shippingDate', 'expectedDelivery'].forEach((field) => {
       if (entry[field] && !DATE_PATTERN.test(entry[field])) {
-        errors.push(`${field} must be written as yyyy-mm-dd`)
+        errors.push(`${KEY_TO_HEADER.get(field) ?? field} must be written as yyyy-mm-dd`)
       }
     })
 
     if (entry.destState && !US_STATE_OPTIONS.some((o) => o.value === String(entry.destState).toUpperCase())) {
-      errors.push('Dest state must be a two-letter US state code')
+      errors.push('Customer state must be a two-letter US state code')
     }
 
     return {
