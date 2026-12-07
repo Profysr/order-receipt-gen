@@ -8,8 +8,10 @@ contextBridge.exposeInMainWorld('orderApi', {
   saveOrder: (payload) => ipcRenderer.invoke('order:save', payload),
   saveImage: (bytes) => ipcRenderer.invoke('image:save', bytes),
   readImage: (path) => ipcRenderer.invoke('image:read', path),
-  // Reads an image file from disk for the bulk product-image column.
-  readLocalImage: (path) => ipcRenderer.invoke('image:read-local', path),
+  // Reads a bulk product-image file name from the folder chosen in Settings.
+  readBulkImage: (fileName) => ipcRenderer.invoke('image:read-bulk', fileName),
+  // Chooses and remembers the folder containing bulk product images.
+  bulkImagesChooseFolder: () => ipcRenderer.invoke('bulk-images:choose-folder'),
   // Picks the folder the exported previews are written to.
   pickExportFolder: () => ipcRenderer.invoke('image:pick-folder'),
   // Writes an exported preview image; picks a folder when none is given yet.

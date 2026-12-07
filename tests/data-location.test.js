@@ -4,7 +4,11 @@ import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
+  defaultBulkImageRoot,
+  readConfiguredBulkImageRoot,
   readConfiguredRoot,
+  resolveBulkImageRoot,
+  writeConfiguredBulkImageRoot,
   writeConfiguredRoot,
   resolveDataRoot
 } from '../src/main/data-location.js'
@@ -29,6 +33,38 @@ test('writeConfiguredRoot then readConfiguredRoot round trips', () => {
     const root = join(dir, 'chosen-data')
     writeConfiguredRoot(dir, root)
     assert.equal(readConfiguredRoot(dir), root)
+  })
+})
+
+test('the bulk image folder is saved independently of the data folder', () => {
+  withDefaultDir((dir) => {
+    const dataRoot = join(dir, 'chosen-data')
+    const imageRoot = join(dir, 'chosen-images')
+    writeConfiguredBulkImageRoot(dir, imageRoot)
+    writeConfiguredRoot(dir, dataRoot)
+    assert.equal(readConfiguredRoot(dir), dataRoot)
+    assert.equal(readConfiguredBulkImageRoot(dir), imageRoot)
+  })
+})
+
+test('resolveBulkImageRoot creates the default folder inside the data root', () => {
+  withDefaultDir((dir) => {
+    const dataRoot = join(dir, 'chosen-data')
+    const expected = defaultBulkImageRoot(dataRoot)
+
+    assert.equal(resolveBulkImageRoot(dir, dataRoot), expected)
+    assert.equal(existsSync(expected), true)
+  })
+})
+
+test('resolveBulkImageRoot uses the configured folder when it is usable', () => {
+  withDefaultDir((dir) => {
+    const dataRoot = join(dir, 'chosen-data')
+    const imageRoot = join(dir, 'chosen-images')
+    writeConfiguredBulkImageRoot(dir, imageRoot)
+
+    assert.equal(resolveBulkImageRoot(dir, dataRoot), imageRoot)
+    assert.equal(existsSync(imageRoot), true)
   })
 })
 

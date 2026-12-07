@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  BULK_TEMPLATE_COLUMNS,
   BULK_TEMPLATE_HEADERS,
   ITEM_FIELDS,
   MAX_ROWS_PER_BATCH,
@@ -8,6 +9,7 @@ import {
 } from '../src/shared/bulk-template.js'
 import { TRACKING_MAX_LENGTH } from '../src/shared/order.js'
 import { validateOrderImport } from '../src/renderer/src/pages/bulk/validation.js'
+import { importProductImages } from '../src/renderer/src/pages/bulk/productImages.js'
 import { buildTemplateWorkbook, parseSpreadsheet } from '../src/main/spreadsheet.js'
 
 function sampleRow(overrides = {}) {
@@ -24,7 +26,7 @@ function sampleRow(overrides = {}) {
     destZip: '99148-9625',
     shippingService: 'USPS Priority Mail',
     trackingId: '9201990367007536409945',
-    productImage: 'C:\\Catalog\\mug.jpg',
+    productImage: 'xyz.png',
     productName: 'French Avenue Liquid Brunet',
     asin: 'B0GGJHDKN2',
     sku: 'VY-NQQG-83TI',
@@ -41,6 +43,12 @@ test('the template holds every field of the order form and all of them are requi
   assert.equal(REQUIRED_FIELDS.length, BULK_TEMPLATE_HEADERS.length)
   assert.ok(REQUIRED_FIELDS.includes('productImage'))
   assert.ok(ITEM_FIELDS.includes('productImage'))
+})
+
+test('the product image column asks for a file name from the bulk images folder', () => {
+  const column = BULK_TEMPLATE_COLUMNS.find((item) => item.header === 'productImage')
+  assert.equal(column.example(), 'xyz.png')
+  assert.match(column.note, /bulk images folder/)
 })
 
 test('the generated template has the header only, so it imports no made-up order', async () => {
@@ -69,13 +77,31 @@ test('a row without a product image is invalid', () => {
   assert.ok(result.rows[0].errors.some((error) => error.includes('productImage')))
 })
 
-test('the product image path moves into the item of the order', () => {
+test('the product image file name moves into the item of the order', () => {
   const result = validateOrderImport({
     headers: BULK_TEMPLATE_HEADERS,
     rows: [sampleRow()]
   })
-  assert.equal(result.rows[0].entry.items[0].productImage, 'C:\\Catalog\\mug.jpg')
+  assert.equal(result.rows[0].entry.items[0].productImage, 'xyz.png')
   assert.equal(result.rows[0].entry.productImage, undefined)
+})
+
+test('a missing bulk image marks its row with an error', async () => {
+  const row = {
+    entry: { items: [{ productImage: 'missing.png' }] },
+    errors: [],
+    isValid: true
+  }
+  const api = {
+    readBulkImage: async () => {
+      throw new Error('Image file not found in the bulk images folder: missing.png')
+    }
+  }
+
+  await importProductImages([row], api)
+  assert.equal(row.isValid, false)
+  assert.equal(row.entry.items[0].productImage, '')
+  assert.ok(row.errors.some((error) => error.includes('missing.png')))
 })
 
 test('a tracking ID of 32 characters is accepted and a longer one is not', () => {

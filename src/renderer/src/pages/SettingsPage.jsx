@@ -3,13 +3,15 @@ import { Alert, Button, Group, Paper, Stack, Text } from "@mantine/core";
 import { IconAlertCircle, IconDatabase, IconFolder, IconPhoto } from "@tabler/icons-react";
 import "./SettingsPage.css";
 
-// Lets the user pick where orders, the SQLite database and product images are
-// stored. Falls back to Electron's default userData folder when nothing is
-// chosen, so the app keeps working out of the box.
+// Lets the user pick where app data is stored and where bulk-order source
+// images are kept. Falls back to Electron's default userData folder for app
+// data, so the app keeps working out of the box.
 export default function SettingsPage() {
   const [info, setInfo] = useState(null);
   const [error, setError] = useState("");
   const [choosing, setChoosing] = useState(false);
+  const [choosingBulkImages, setChoosingBulkImages] = useState(false);
+  const [bulkImageError, setBulkImageError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -22,6 +24,7 @@ export default function SettingsPage() {
         if (active) {
           setInfo(data);
           setError("");
+          setBulkImageError("");
         }
       })
       .catch((loadError) => {
@@ -45,6 +48,20 @@ export default function SettingsPage() {
     }
   };
 
+  const handleChooseBulkImagesFolder = async () => {
+    setChoosingBulkImages(true);
+    setBulkImageError("");
+    try {
+      const result = await window.orderApi.bulkImagesChooseFolder();
+      if (result?.canceled) return;
+      setInfo((current) => (current ? { ...current, bulkImageRoot: result.directory } : current));
+    } catch (pickError) {
+      setBulkImageError(pickError instanceof Error ? pickError.message : String(pickError));
+    } finally {
+      setChoosingBulkImages(false);
+    }
+  };
+
   if (error) {
     return (
       <div className="app-page settings-page">
@@ -65,7 +82,8 @@ export default function SettingsPage() {
           Settings
         </Text>
 
-        <div className="settings-section">
+        <Stack gap="md">
+          <div className="settings-section">
           <div className="settings-section-title">Data location</div>
           <Text size="sm" c="dimmed" mb="sm">
             Orders, the SQLite database and product images are stored in the
@@ -118,7 +136,56 @@ export default function SettingsPage() {
             the app and starts with an empty database in the new folder. Your
             existing data stays where it is and is not moved automatically.
           </Text>
-        </div>
+          </div>
+
+          <div className="settings-section">
+            <div className="settings-section-title">Bulk order images</div>
+            <Text size="sm" c="dimmed" mb="sm">
+              The app creates a bulk-images folder inside the current data location by default.
+              You can choose another folder for the PNG or JPG source images used by bulk orders.
+              In the spreadsheet, the productImage column must contain the exact file name, such as xyz.png.
+            </Text>
+
+            {info && (
+              <Stack gap="sm" mb="sm">
+                <div>
+                  <Text size="xs" c="dimmed" mb={4}>
+                    Current bulk images folder
+                  </Text>
+                  <div className="settings-path">{info.bulkImageRoot}</div>
+                </div>
+                <div>
+                  <Text size="xs" c="dimmed" mb={4}>
+                    Default folder (used when none is chosen)
+                  </Text>
+                  <div className="settings-path settings-path-muted">
+                    {info.defaultBulkImageRoot}
+                  </div>
+                </div>
+              </Stack>
+            )}
+
+            {bulkImageError && (
+              <Alert color="red" icon={<IconAlertCircle size={16} />} mb="sm">
+                {bulkImageError}
+              </Alert>
+            )}
+
+            <Button
+              leftSection={<IconFolder size={16} stroke={1.5} />}
+              loading={choosingBulkImages}
+              disabled={choosingBulkImages}
+              onClick={handleChooseBulkImagesFolder}
+              variant="default"
+            >
+              Choose another folder…
+            </Button>
+
+            <Text size="xs" c="dimmed" mt="sm">
+              A missing or unreadable image marks its spreadsheet row with an error.
+            </Text>
+          </div>
+        </Stack>
       </Paper>
     </div>
   );

@@ -85,8 +85,8 @@ export function useBulkOrders(api) {
         const validationResult = validateOrderImport(parsedResult)
         // Every row keeps its own id so it maps to one order in the database.
         validationResult.rows = validationResult.rows.map((row) => ({ ...row, dbId: createId() }))
-        // The product image column points at a file on disk; copy it into the
-        // app's image folder before the rows are used.
+        // The product image column names a file in the bulk-images folder;
+        // copy it into the app's image folder before the rows are used.
         await importProductImages(validationResult.rows, api)
         validationResult.valid = validationResult.rows.every((row) => row.isValid)
         setValidation(validationResult)

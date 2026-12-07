@@ -105,7 +105,7 @@ function buildInstructionsSheet(workbook) {
     [
       'Product image',
       'Yes',
-      'Full path of a PNG or JPG file on this computer. The app copies the file into its own image folder, so the preview and the exported JPEG show the photo.',
+      'File name of a PNG or JPG in the bulk images folder shown in Settings, e.g. xyz.png. The file name must match exactly.',
       ''
     ],
     ['Row limit', 'Yes', `Only the first ${MAX_ROWS_PER_BATCH} rows are imported; the rest are ignored.`, '']

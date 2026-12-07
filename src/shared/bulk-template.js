@@ -115,8 +115,8 @@ export const BULK_TEMPLATE_COLUMNS = [
     width: 34,
     text: true,
     required: true,
-    note: 'Product image: full path of a PNG or JPG file on this computer, e.g. C:\\Catalog\\mug.jpg.',
-    example: () => 'C:\\Catalog\\product.jpg'
+    note: 'Product image: file name of a PNG or JPG in the bulk images folder shown in Settings, e.g. xyz.png.',
+    example: () => 'xyz.png'
   },
   {
     header: 'productName',

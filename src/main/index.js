@@ -1,13 +1,19 @@
 import { app, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join } from 'node:path'
 import { existsSync, readdirSync } from 'node:fs'
-import { resolveDataRoot, writeConfiguredRoot } from './data-location.js'
+import {
+  defaultBulkImageRoot,
+  resolveBulkImageRoot,
+  resolveDataRoot,
+  writeConfiguredBulkImageRoot,
+  writeConfiguredRoot
+} from './data-location.js'
 // electron-updater is CommonJS: the named `autoUpdater` export is not visible
 // to ESM named imports, so it has to come off the default.
 import updater from 'electron-updater'
 import { createDatabaseStore, initializeUserData } from './database.js'
 import { createImageStore } from './images.js'
-import { readLocalImage } from './local-image.js'
+import { readBulkImage } from './local-image.js'
 import { createPreviewCapture } from './preview-capture.js'
 import { writeExportedImage } from './export-image.js'
 import { imageMimeType } from '../shared/image-rules.js'
@@ -19,6 +25,7 @@ const { autoUpdater } = updater
 let database
 let images
 let dataRoot
+let bulkImageRoot
 let defaultUserData
 let mainWindow
 
@@ -377,9 +384,9 @@ function registerIpcHandlers() {
     return data
   })
 
-  // A product image named in a bulk spreadsheet: the renderer cannot read the
-  // disk itself, so the main process hands over the bytes.
-  ipcMain.handle('image:read-local', (_event, path) => readLocalImage(path))
+  // A product image file name from a bulk spreadsheet. The main process looks
+  // it up inside the folder chosen in Settings and hands over the bytes.
+  ipcMain.handle('image:read-bulk', (_event, fileName) => readBulkImage(fileName, bulkImageRoot))
 
   // The folder for a batch of exported previews. It is picked before the export starts, so the progress can begin right after the user chose it.
   ipcMain.handle('image:pick-folder', async () => {
@@ -446,8 +453,23 @@ function registerIpcHandlers() {
   ipcMain.handle('data:info', () => ({
     currentRoot: dataRoot,
     defaultRoot: defaultUserData,
+    bulkImageRoot,
+    defaultBulkImageRoot: defaultBulkImageRoot(dataRoot),
     ...dataStats()
   }))
+
+  // Chooses and remembers the folder that holds source images for bulk imports.
+  ipcMain.handle('bulk-images:choose-folder', async () => {
+    const picked = await dialog.showOpenDialog({
+      properties: ['openDirectory'],
+      title: 'Choose the folder containing bulk product images'
+    })
+    if (picked.canceled || !picked.filePaths[0]) return { canceled: true }
+    const chosen = picked.filePaths[0]
+    writeConfiguredBulkImageRoot(defaultUserData, chosen)
+    bulkImageRoot = chosen
+    return { canceled: false, directory: bulkImageRoot }
+  })
 
   // Lets the user pick a new data folder. When the app already holds orders
   // or images, switching folders leaves that data behind, so the user is
@@ -502,6 +524,7 @@ if (!gotTheLock) {
       app.setAppUserModelId('com.amazonpreview.desktop')
       defaultUserData = app.getPath('userData')
       dataRoot = resolveDataRoot(defaultUserData)
+      bulkImageRoot = resolveBulkImageRoot(defaultUserData, dataRoot)
       const paths = initializeUserData(dataRoot)
       database = createDatabaseStore(paths.database)
       images = createImageStore(paths.root)
