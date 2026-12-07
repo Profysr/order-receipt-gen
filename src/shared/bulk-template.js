@@ -13,7 +13,8 @@
 //
 // Every field of the order form is required, so every column is required too.
 // The item columns describe the single item of an order.
-import { TRACKING_MAX_LENGTH } from './order.js'
+import { SHIPPING_SERVICES } from './order.js'
+import { US_STATE_OPTIONS } from './us-states.js'
 
 // How many rows one import keeps. The template only guards this many rows
 // with Excel's own validation, so the sheet and the importer agree.
@@ -99,7 +100,15 @@ export const BULK_TEMPLATE_COLUMNS = [
     text: true,
     required: true,
     note: 'Customer State (two-letter code), e.g. WA.',
-    example: () => 'WA'
+    example: () => 'WA',
+    validation: {
+      type: 'list',
+      allowBlank: false,
+      formulae: [`"${US_STATE_OPTIONS.map((option) => option.value).join(',')}"`],
+      showErrorMessage: true,
+      errorTitle: 'Invalid state',
+      error: 'Pick a US state code from the list'
+    }
   },
   {
     header: 'Customer Zip Code',
@@ -117,7 +126,15 @@ export const BULK_TEMPLATE_COLUMNS = [
     text: true,
     required: true,
     note: 'Shipping Service, e.g. USPS Priority Mail.',
-    example: () => 'USPS Priority Mail'
+    example: () => 'USPS Priority Mail',
+    validation: {
+      type: 'list',
+      allowBlank: false,
+      formulae: [`"${SHIPPING_SERVICES.join(',')}"`],
+      showErrorMessage: true,
+      errorTitle: 'Invalid shipping service',
+      error: 'Pick a shipping service from the list'
+    }
   },
   {
     header: 'Tracking ID',
@@ -125,7 +142,7 @@ export const BULK_TEMPLATE_COLUMNS = [
     width: 24,
     text: true,
     required: true,
-    note: `Tracking ID, up to ${TRACKING_MAX_LENGTH} characters (stored as text so long numbers keep every digit).`,
+    note: 'Tracking ID (stored as text so long numbers keep every digit).',
     example: () => '9201990367007536409945'
   },
   {

@@ -8,9 +8,19 @@ export const SHIPPING_SERVICES = [
   'USPS Ground Advantage'
 ]
 
-// Tracking IDs are at most 32 characters (UPS "1Z…" and USPS 22-digit numbers
-// both fit). The form cuts longer input off; the importer rejects it.
-export const TRACKING_MAX_LENGTH = 32
+// Tracking numbers are letters and digits; carriers also use dashes and
+// spaces (e.g. "1Z-999-AA1-0123-4567-84" or "9400 1118 9956 0000 0000 00").
+// There is no length limit: a pasted number is kept as it was given.
+const TRACKING_DISALLOWED = /[^A-Za-z0-9 -]/g
+
+export const TRACKING_PATTERN = /^[A-Za-z0-9 -]+$/
+
+/**
+ * Drop the characters a tracking number cannot hold, and nothing else.
+ */
+export function cleanTrackingId(value) {
+  return String(value ?? '').replace(TRACKING_DISALLOWED, '')
+}
 
 export function toCents(value, field = 'Amount') {
   const text = String(value ?? '').trim()

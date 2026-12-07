@@ -9,7 +9,6 @@ import {
   REQUIRED_FIELDS,
   columnKeyFor
 } from '../src/shared/bulk-template.js'
-import { TRACKING_MAX_LENGTH } from '../src/shared/order.js'
 import { validateOrderImport } from '../src/renderer/src/pages/bulk/validation.js'
 import { importProductImages } from '../src/renderer/src/pages/bulk/productImages.js'
 import { buildTemplateWorkbook, parseSpreadsheet } from '../src/main/spreadsheet.js'
@@ -114,6 +113,17 @@ test('the sheet guards exactly the rows the importer keeps', () => {
   })
 })
 
+test('the sheet offers a dropdown for the state and the shipping service', () => {
+  const sheet = buildTemplateWorkbook().getWorksheet('Orders')
+  const lists = Object.values(sheet.dataValidations.model).filter((rule) => rule.type === 'list')
+  const states = lists.find((rule) => rule.formulae[0].includes('WA'))
+  const services = lists.find((rule) => rule.formulae[0].includes('USPS Priority Mail'))
+  assert.ok(states, 'the state column has no dropdown')
+  assert.ok(services, 'the shipping service column has no dropdown')
+  assert.ok(states.formulae[0].includes('CA'))
+  assert.ok(services.formulae[0].includes('USPS Ground Advantage'))
+})
+
 test('a row without a product image is invalid', () => {
   const row = sampleRow()
   delete row.productImage
@@ -158,19 +168,21 @@ test('a missing bulk image marks its row with an error', async () => {
   assert.ok(row.errors.some((error) => error.includes('missing.png')))
 })
 
-test('a tracking ID of 32 characters is accepted and a longer one is not', () => {
-  const ok = validateOrderImport({
+test('a tracking ID of any length is accepted, and one with odd characters is not', () => {
+  const long = validateOrderImport({
     headers: BULK_TEMPLATE_KEYS,
-    rows: [sampleRow({ trackingId: '1'.repeat(TRACKING_MAX_LENGTH) })]
+    rows: [sampleRow({ trackingId: `1Z-999-AA1 ${'0'.repeat(40)}` })]
   })
-  assert.equal(ok.rows[0].isValid, true)
+  assert.equal(long.rows[0].isValid, true)
 
-  const tooLong = validateOrderImport({
+  const odd = validateOrderImport({
     headers: BULK_TEMPLATE_KEYS,
-    rows: [sampleRow({ trackingId: '1'.repeat(TRACKING_MAX_LENGTH + 1) })]
+    rows: [sampleRow({ trackingId: '1Z#999' })]
   })
-  assert.equal(tooLong.rows[0].isValid, false)
-  assert.ok(tooLong.rows[0].errors.some((error) => error.includes('32 characters or fewer')))
+  assert.equal(odd.rows[0].isValid, false)
+  assert.ok(
+    odd.rows[0].errors.some((error) => error.includes('letters, digits, dashes and spaces'))
+  )
 })
 
 test('the order ID and the SKU are reported one by one', () => {

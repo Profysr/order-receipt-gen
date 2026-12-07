@@ -17,24 +17,15 @@ import {
   formatOrderIdInput,
   formatSkuInput,
   SHIPPING_SERVICES,
-  TRACKING_MAX_LENGTH,
+  cleanTrackingId,
 } from "../../../shared/order.js";
 import { US_STATE_OPTIONS } from "../../../shared/us-states.js";
 import { checkImageFile } from "../../../shared/image-rules.js";
 import { convertToWebP } from "./imageUpload.js";
 import { imageUrl } from "./imageUrl.js";
 
-function digitsOnly(value, maxLength) {
-  return String(value ?? "")
-    .replace(/\D/g, "")
-    .slice(0, maxLength);
-}
-
-// Tracking IDs are numeric for USPS but start with "1Z" for UPS.
-function trackingOnly(value) {
-  return String(value ?? "")
-    .replace(/[^A-Za-z0-9]/g, "")
-    .slice(0, TRACKING_MAX_LENGTH);
+function digitsOnly(value) {
+  return String(value ?? "").replace(/\D/g, "");
 }
 
 function zipOnly(value) {
@@ -437,7 +428,7 @@ export default function OrderForm({
                     onChange={(event) =>
                       form.setFieldValue(
                         "items.0.orderItemId",
-                        digitsOnly(event.currentTarget.value, 20),
+                        digitsOnly(event.currentTarget.value),
                       )
                     }
                   />
@@ -507,7 +498,7 @@ export default function OrderForm({
                   onChange={(event) =>
                     form.setFieldValue(
                       "trackingId",
-                      trackingOnly(event.currentTarget.value),
+                      cleanTrackingId(event.currentTarget.value),
                     )
                   }
                 />

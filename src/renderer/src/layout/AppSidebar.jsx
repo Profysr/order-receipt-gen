@@ -1,5 +1,10 @@
 import { Burger, NavLink, ScrollArea, Stack } from "@mantine/core";
-import { IconCloudUpload, IconHistory, IconPlus, IconSettings } from "@tabler/icons-react";
+import {
+  IconCloudUpload,
+  IconHistory,
+  IconPlus,
+  IconSettings,
+} from "@tabler/icons-react";
 import UpdatesControl from "./UpdatesControl";
 import ExportStatusControl from "./ExportStatusControl";
 
@@ -11,7 +16,12 @@ export default function AppSidebar({
 }) {
   const navItems = [
     { id: "new-order", label: "New order", icon: IconPlus },
-    { id: "bulk-orders", label: "Bulk orders", icon: IconCloudUpload, color: "teal" },
+    {
+      id: "bulk-orders",
+      label: "Bulk orders",
+      icon: IconCloudUpload,
+      color: "teal",
+    },
     { id: "history", label: "History", icon: IconHistory },
     { id: "settings", label: "Settings", icon: IconSettings },
   ];
@@ -32,6 +42,7 @@ export default function AppSidebar({
       <ScrollArea
         style={{ flex: "1 1 auto", minHeight: 0, padding: 0 }}
         offsetScrollbars="y"
+        p="0"
       >
         <Stack gap={4} p="sm">
           {navItems.map((item) => {
